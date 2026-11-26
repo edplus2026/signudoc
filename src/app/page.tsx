@@ -11,15 +11,12 @@ import { isHostedMode } from "@/lib/utils/env";
 // goes straight to the app: the documents for someone who is signed in, the
 // sign-in page for everyone else.
 export default async function Home() {
-  // Decided per request, not when the app was built.
   await connection();
-  await redirectToSetupIfNeeded();
-
-  if (isHostedMode()) {
-    return <LandingShell />;
-  }
 
   const session = await getAuthSession();
+  if (session) {
+    redirect("/dashboard");
+  }
 
-  redirect(session ? "/dashboard" : "/login");
+  return <LandingShell />;
 }

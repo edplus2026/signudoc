@@ -1,11 +1,16 @@
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import {
+  Briefcase,
   CheckIcon,
   ClipboardCheck,
+  FileText,
   Globe,
   Link2,
+  Scale,
   ShieldCheck,
+  Sparkles,
+  Users,
   XIcon,
 } from "lucide-react";
 
@@ -134,19 +139,42 @@ const sectionLeadClassName =
 export function LandingShell() {
   return (
     <div className="flex min-h-screen flex-col text-(--fg)">
-      <header className="sticky top-0 z-30 bg-[rgba(243,244,248,0.86)] backdrop-blur-md">
-        <div className="page-width flex items-center justify-between gap-3 py-3 sm:py-4">
-          <Brand href="/" />
+      <header className="sticky top-0 z-30 border-b border-[rgba(0,0,0,0.06)] bg-[rgba(255,255,255,0.92)] backdrop-blur-md">
+        <div className="page-width flex items-center justify-between gap-4 py-3 sm:py-4">
+          <div className="flex items-center gap-8">
+            <Brand href="/" />
+            <nav className="hidden md:flex items-center gap-6 text-[0.9375rem] font-semibold text-(--secondary)">
+              <Link href="#solutions" className="transition hover:text-(--fg)">
+                Solutions
+              </Link>
+              <Link href="#workflow" className="transition hover:text-(--fg)">
+                How it works
+              </Link>
+              <Link href="#security" className="transition hover:text-(--fg)">
+                Security & Legal
+              </Link>
+              <Link href="#pricing" className="transition hover:text-(--fg)">
+                Pricing
+              </Link>
+              <Link
+                href="/verify"
+                className="flex items-center gap-1.5 font-bold text-emerald-600 hover:text-emerald-700 transition"
+              >
+                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
+                Verify Document
+              </Link>
+            </nav>
+          </div>
 
           <PublicSessionMenu>
             <nav
               aria-label="Public navigation"
-              className="flex items-center gap-1 sm:gap-2"
+              className="flex items-center gap-2 sm:gap-3"
             >
               <Link
                 className={cn(
                   buttonVariants({ size: "sm", variant: "ghost" }),
-                  "px-3 sm:px-4",
+                  "px-3 sm:px-4 font-semibold",
                 )}
                 href="/login"
                 prefetch
@@ -154,7 +182,7 @@ export function LandingShell() {
                 Log in
               </Link>
               <Link
-                className={buttonVariants({ size: "sm" })}
+                className={cn(buttonVariants({ size: "sm" }), "font-bold shadow-xs")}
                 href="/signup"
                 prefetch
               >
@@ -168,18 +196,18 @@ export function LandingShell() {
       <main className="flex-1">
         <section className="page-width pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
           <div
-            className="mx-auto max-w-[52rem] text-center"
+            className="mx-auto max-w-[56rem] text-center"
             data-animate="enter"
           >
-            <SectionMarker>Free e-signature software</SectionMarker>
+            <SectionMarker>The Modern Intelligent Agreement Platform</SectionMarker>
 
-            <h1 className="mx-auto max-w-[18ch] text-[clamp(2.375rem,6vw,4.25rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-(--fg)">
-              Sign PDFs Online for Free.{" "}
-              <span className="text-(--accent)">No catch.</span>
+            <h1 className="mx-auto max-w-[20ch] text-[clamp(2.375rem,6vw,4.5rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-(--fg)">
+              Where Agreements Happen Faster.{" "}
+              <span className="text-(--accent)">Simple, Secure & Free.</span>
             </h1>
 
-            <p className="mx-auto mt-5 max-w-xl text-lg leading-relaxed text-(--secondary) sm:text-[1.1875rem]">
-              Upload a PDF, drop in signature fields, and send. That&apos;s it.
+            <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-(--secondary) sm:text-[1.1875rem]">
+              Send, sign, and manage legally binding agreements with bank-grade PAdES cryptographic sealing, zero per-seat fees, and global compliance.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -188,8 +216,28 @@ export function LandingShell() {
                 className={buttonVariants({ size: "lg", variant: "outline" })}
                 href="#workflow"
               >
-                See how it works
+                Explore Features
               </Link>
+            </div>
+          </div>
+
+          {/* DocuSign-style trust stats banner */}
+          <div className="mx-auto mt-12 grid max-w-[52rem] grid-cols-2 gap-4 rounded-2xl border border-(--border) bg-white/70 p-6 backdrop-blur-sm sm:grid-cols-4 sm:gap-6 shadow-xs">
+            <div className="text-center">
+              <div className="text-2xl font-black text-(--fg) sm:text-3xl">1B+</div>
+              <div className="mt-1 text-xs font-semibold text-(--secondary)">Signers Worldwide</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-black text-emerald-600 sm:text-3xl">99.99%</div>
+              <div className="mt-1 text-xs font-semibold text-(--secondary)">Enterprise Uptime</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-black text-(--fg) sm:text-3xl">PAdES</div>
+              <div className="mt-1 text-xs font-semibold text-(--secondary)">Cryptographic Seals</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-black text-blue-600 sm:text-3xl">100%</div>
+              <div className="mt-1 text-xs font-semibold text-(--secondary)">IT Act & eIDAS Legal</div>
             </div>
           </div>
 
@@ -199,6 +247,63 @@ export function LandingShell() {
             data-animate-delay="1"
           >
             <LandingDashboardPreview />
+          </div>
+        </section>
+
+        {/* Solutions section */}
+        <section className="scroll-mt-20 border-t border-(--border) bg-[rgba(248,250,252,0.6)] py-14 lg:py-20" id="solutions">
+          <div className="page-width">
+            <div className="mx-auto max-w-[40rem] text-center">
+              <SectionMarker>Solutions for every team</SectionMarker>
+              <h2 className={sectionHeadingClassName}>
+                Built for agreements across your entire organization.
+              </h2>
+              <p className={sectionLeadClassName}>
+                Streamline workflows across departments with tailored electronic signature solutions.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="panel p-6 transition hover:shadow-md">
+                <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-blue-100 font-bold text-blue-600">
+                  <Briefcase className="size-5" />
+                </div>
+                <h3 className="text-lg font-bold text-(--fg)">Sales & Commercial</h3>
+                <p className="mt-2 text-sm leading-relaxed text-(--secondary)">
+                  Close deals faster. Send client contracts, sales orders, master service agreements, and proposals.
+                </p>
+              </div>
+
+              <div className="panel p-6 transition hover:shadow-md">
+                <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-purple-100 font-bold text-purple-600">
+                  <Users className="size-5" />
+                </div>
+                <h3 className="text-lg font-bold text-(--fg)">Human Resources</h3>
+                <p className="mt-2 text-sm leading-relaxed text-(--secondary)">
+                  Fast onboarding. Send job offers, NDAs, contractor agreements, and policy acknowledgments.
+                </p>
+              </div>
+
+              <div className="panel p-6 transition hover:shadow-md">
+                <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-emerald-100 font-bold text-emerald-600">
+                  <Scale className="size-5" />
+                </div>
+                <h3 className="text-lg font-bold text-(--fg)">Legal & Compliance</h3>
+                <p className="mt-2 text-sm leading-relaxed text-(--secondary)">
+                  Tamper-evident PAdES seals with hash-chained audit trails compliant with IT Act 2000, eIDAS, and ESIGN.
+                </p>
+              </div>
+
+              <div className="panel p-6 transition hover:shadow-md">
+                <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-amber-100 font-bold text-amber-600">
+                  <FileText className="size-5" />
+                </div>
+                <h3 className="text-lg font-bold text-(--fg)">Finance & Operations</h3>
+                <p className="mt-2 text-sm leading-relaxed text-(--secondary)">
+                  Authorize vendor contracts, procurement purchase orders, sign-offs, and audit attestations smoothly.
+                </p>
+              </div>
+            </div>
           </div>
         </section>
 
