@@ -14,7 +14,7 @@
     "db:local": "node scripts/local-db.mjs",
     "db:start": "docker compose up -d --wait db && node db/migrate.mjs",
     "db:stop": "docker compose down",
-    "db:reset": "docker compose down -v && docker compose up -d --wait db && node db/migrate.mjs",
+    "db:reset": "node scripts/reset-db.mjs",
     "db:migrate": "node db/migrate.mjs",
     "auth:generate": "auth generate --config ./src/lib/auth/better-auth.config.ts",
     "typecheck": "next typegen && tsc --noEmit --incremental false",
