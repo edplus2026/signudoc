@@ -1,0 +1,44 @@
+# Production Docker Compose stack
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgres://signudoc:${DB_PASSWORD:-signudoc_prod_pwd}@db:5432/signudoc
+      - APP_URL=${APP_URL:-http://localhost:3000}
+      - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
+      - EMAIL_DRIVER=${EMAIL_DRIVER:-capture}
+      - RESEND_API_KEY=${RESEND_API_KEY:-}
+      - STORAGE_DRIVER=local
+    volumes:
+      - signudoc-storage:/app/.data/storage
+      - signudoc-outbox:/app/.data/outbox
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: signudoc
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-signudoc_prod_pwd}
+      POSTGRES_DB: signudoc
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - signudoc-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U signudoc -d signudoc"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  signudoc-db-data:
+  signudoc-storage:
+  signudoc-outbox:
