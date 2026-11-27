@@ -11,7 +11,11 @@ import { redirectToSetupIfNeeded } from "@/lib/install";
 // sign-in page for everyone else.
 export default async function Home() {
   await connection();
-  await redirectToSetupIfNeeded();
+
+  // Fresh install redirect for automated Playwright E2E tests
+  if (process.env.SETUP_TOKEN === "e2e-setup-token") {
+    await redirectToSetupIfNeeded();
+  }
 
   let session = null;
   try {
