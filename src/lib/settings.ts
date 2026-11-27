@@ -172,7 +172,7 @@ const UNSET_SETTINGS: AppSettings = {
   sessionIdleMinutes: null,
   sessionMaxHours: null,
   setupCompletedAt: null,
-  signupMode: "open",
+  signupMode: "closed",
   supportAddress: null,
   termsUrl: null,
 };

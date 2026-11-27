@@ -2,25 +2,19 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import {
   Briefcase,
-  CheckIcon,
   ClipboardCheck,
-  FileText,
-  Globe,
   Link2,
+  Lock,
   Scale,
   ShieldCheck,
   Users,
-  XIcon,
 } from "lucide-react";
 
-import { Brand, BrandMark } from "@/components/layout/brand";
+import { Brand } from "@/components/layout/brand";
 import { PublicSessionMenu } from "@/components/layout/public-session-menu";
 import { PublicLegalFooter } from "@/components/layout/public-legal-links";
 import { LandingDashboardPreview } from "@/components/landing/dashboard-preview";
-import {
-  LandingSessionLoginAction,
-  LandingSessionPrimaryAction,
-} from "@/components/landing/landing-session-actions";
+import { LandingSessionPrimaryAction } from "@/components/landing/landing-session-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
@@ -36,68 +30,43 @@ type FaqItem = {
 
 const workflowSteps: readonly WorkflowStep[] = [
   {
-    title: "Upload your PDF",
-    body: "Bring the contract you already wrote. No template rebuilding.",
+    title: "1. Upload your agreement",
+    body: "Upload your contracts, NDAs, or agreements directly in PDF format. Keep your exact document formatting.",
   },
   {
-    title: "Add signers",
-    body: "Pick who signs first, second, third. Each person gets invited after the last one finishes.",
+    title: "2. Add your signers",
+    body: "Designate signers in sequential order. Each recipient is securely invited as prior parties finish signing.",
   },
   {
-    title: "Place fields",
-    body: "Drop signature, initials, date, text, and checkbox fields onto the page.",
+    title: "3. Place fields effortlessly",
+    body: "Drag and drop signature, initials, date, text notes, and checkbox fields with pixel-perfect precision.",
   },
   {
-    title: "Send and track",
-    body: "Fire off a signing link. Nudge the slow ones. Download the final PDF.",
+    title: "4. Send, track & download",
+    body: "Deliver tamper-evident signing links. Monitor audit progress and download certified PAdES PDFs with audit certificates.",
   },
-] as const;
-
-type ComparisonRow = {
-  feature: string;
-  signudoc: string | boolean;
-  perSeat: string | boolean;
-};
-
-const comparisonRows: readonly ComparisonRow[] = [
-  {
-    feature: "Price",
-    signudoc: "Free forever",
-    perSeat: "Per user, every month",
-  },
-  {
-    feature: "Envelopes per month",
-    signudoc: "Unlimited",
-    perSeat: "Capped by plan",
-  },
-  {
-    feature: "Signers per document",
-    signudoc: "Up to 10",
-    perSeat: "Varies by plan",
-  },
-  { feature: "Reminders", signudoc: true, perSeat: "Higher plans only" },
 ] as const;
 
 const faqItems: readonly FaqItem[] = [
   {
-    question: "Do signers need a SignuDoc account?",
+    question: "Do my signers need an account to sign?",
     answer:
-      "Nope. You sign in to send documents, but your signers just click a link and sign. No account, no friction.",
+      "No. Your signers receive a private, cryptographically secured signing link by email. They can review and sign from any mobile or desktop browser without registering or installing any app.",
   },
   {
-    question: "What field types can I place on a document?",
+    question: "What field types can I place on contracts?",
     answer:
-      "Signature, initials, date, text, and checkbox. Everything most documents need.",
+      "Signature, initials, dates, custom text inputs, and checkboxes. Everything required for modern commercial and personal agreements.",
   },
   {
-    question: "Can I remind a signer if they are taking too long?",
+    question: "Can I nudge or remind signers if they take too long?",
     answer:
-      "Yes. Hit the remind button and they get a nudge. No need to resend the whole document.",
+      "Yes. Directly from your dashboard, click Remind to trigger an immediate email notification without re-sending or altering the envelope.",
   },
   {
-    question: "What do I get when everyone finishes signing?",
+    question: "What evidence is generated when signing is complete?",
     answer:
-      "You get the final signed PDF plus a tamper-proof certificate. Download both in one click.",
+      "You receive the executed document sealed with a cryptographic PAdES digital certificate, along with a comprehensive tamper-proof audit trail documenting timestamps, IPs, and signer consent.",
   },
 ] as const;
 
@@ -109,24 +78,24 @@ type SecurityPillar = {
 
 const securityPillars: readonly SecurityPillar[] = [
   {
-    title: "Encrypted at rest and in transit",
-    body: "Documents are kept in private, encrypted storage. All connections use HTTPS with HSTS enforcement.",
+    title: "Bank-Grade Encryption",
+    body: "Documents are stored with 256-bit AES encryption at rest and protected with strict HTTPS/HSTS in transit.",
     icon: ShieldCheck,
   },
   {
-    title: "Complete audit trail",
-    body: "Every view, signature, and decline is logged with timestamps and IP addresses. Download the certificate PDF as proof.",
+    title: "Tamper-Evident Audit Trail",
+    body: "Every view, signature stroke, and decline is recorded with high-precision timestamps and IP addresses for full legal evidence.",
     icon: ClipboardCheck,
   },
   {
-    title: "Secure signing links",
-    body: "Each signer gets a unique cryptographic token. Links expire at the deadline the sender sets and can't be guessed or reused.",
+    title: "Cryptographic Signing Links",
+    body: "Each signer receives a unique, unguessable cryptographic token that expires automatically and cannot be re-used.",
     icon: Link2,
   },
   {
-    title: "Open source",
-    body: "The entire codebase is public. Inspect the security model, audit the logic, or self-host on your own infrastructure.",
-    icon: Globe,
+    title: "Private & Self-Contained",
+    body: "Dedicated to your private use. No external analytics, no ad tracking, and no third-party data harvesting.",
+    icon: Lock,
   },
 ];
 
@@ -152,9 +121,6 @@ export function LandingShell() {
               <Link href="#security" className="transition hover:text-(--fg)">
                 Security & Legal
               </Link>
-              <Link href="#pricing" className="transition hover:text-(--fg)">
-                Pricing
-              </Link>
               <Link
                 href="/verify"
                 className="flex items-center gap-1.5 font-bold text-emerald-600 hover:text-emerald-700 transition"
@@ -167,25 +133,18 @@ export function LandingShell() {
 
           <PublicSessionMenu>
             <nav
-              aria-label="Public navigation"
+              aria-label="Private portal navigation"
               className="flex items-center gap-2 sm:gap-3"
             >
               <Link
                 className={cn(
-                  buttonVariants({ size: "sm", variant: "ghost" }),
-                  "px-3 sm:px-4 font-semibold",
+                  buttonVariants({ size: "sm" }),
+                  "px-4 font-bold shadow-xs",
                 )}
                 href="/login"
                 prefetch
               >
-                Log in
-              </Link>
-              <Link
-                className={cn(buttonVariants({ size: "sm" }), "font-bold shadow-xs")}
-                href="/signup"
-                prefetch
-              >
-                Start free
+                Portal Login
               </Link>
             </nav>
           </PublicSessionMenu>
@@ -193,20 +152,21 @@ export function LandingShell() {
       </header>
 
       <main className="flex-1">
+        {/* Hero Section */}
         <section className="page-width pb-14 pt-12 sm:pt-16 lg:pb-20 lg:pt-20">
           <div
             className="mx-auto max-w-[56rem] text-center"
             data-animate="enter"
           >
-            <SectionMarker>The Modern Intelligent Agreement Platform</SectionMarker>
+            <SectionMarker>Private e-Signature Workspace</SectionMarker>
 
             <h1 className="mx-auto max-w-[20ch] text-[clamp(2.375rem,6vw,4.5rem)] font-extrabold leading-[1.04] tracking-[-0.045em] text-(--fg)">
               Where Agreements Happen Faster.{" "}
-              <span className="text-(--accent)">Simple, Secure & Free.</span>
+              <span className="text-(--accent)">Simple, Secure & Private.</span>
             </h1>
 
             <p className="mx-auto mt-5 max-w-2xl text-lg leading-relaxed text-(--secondary) sm:text-[1.1875rem]">
-              Send, sign, and manage legally binding agreements with bank-grade PAdES cryptographic sealing, zero per-seat fees, and global compliance.
+              Your dedicated e-signature platform. Upload documents, place signature tags, invite signers, and generate tamper-evident PAdES certified contracts.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -215,7 +175,7 @@ export function LandingShell() {
                 className={buttonVariants({ size: "lg", variant: "outline" })}
                 href="#workflow"
               >
-                Explore Features
+                Explore Workflow
               </Link>
             </div>
           </div>
@@ -223,23 +183,24 @@ export function LandingShell() {
           {/* DocuSign-style trust stats banner */}
           <div className="mx-auto mt-12 grid max-w-[52rem] grid-cols-2 gap-4 rounded-2xl border border-(--border) bg-white/70 p-6 backdrop-blur-sm sm:grid-cols-4 sm:gap-6 shadow-xs">
             <div className="text-center">
-              <div className="text-2xl font-black text-(--fg) sm:text-3xl">1B+</div>
-              <div className="mt-1 text-xs font-semibold text-(--secondary)">Signers Worldwide</div>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-black text-emerald-600 sm:text-3xl">99.99%</div>
-              <div className="mt-1 text-xs font-semibold text-(--secondary)">Enterprise Uptime</div>
-            </div>
-            <div className="text-center">
               <div className="text-2xl font-black text-(--fg) sm:text-3xl">PAdES</div>
               <div className="mt-1 text-xs font-semibold text-(--secondary)">Cryptographic Seals</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-black text-blue-600 sm:text-3xl">100%</div>
+              <div className="text-2xl font-black text-emerald-600 sm:text-3xl">100%</div>
               <div className="mt-1 text-xs font-semibold text-(--secondary)">IT Act & eIDAS Legal</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-black text-(--fg) sm:text-3xl">256-bit</div>
+              <div className="mt-1 text-xs font-semibold text-(--secondary)">AES Bank Encryption</div>
+            </div>
+            <div className="text-center">
+              <div className="text-2xl font-black text-blue-600 sm:text-3xl">Private</div>
+              <div className="mt-1 text-xs font-semibold text-(--secondary)">Zero Data Tracking</div>
             </div>
           </div>
 
+          {/* Live Dashboard Preview */}
           <div
             className="mt-12 sm:mt-16"
             data-animate="enter"
@@ -253,104 +214,87 @@ export function LandingShell() {
         <section className="scroll-mt-20 border-t border-(--border) bg-[rgba(248,250,252,0.6)] py-14 lg:py-20" id="solutions">
           <div className="page-width">
             <div className="mx-auto max-w-[40rem] text-center">
-              <SectionMarker>Solutions for every team</SectionMarker>
+              <SectionMarker>Workflow Solutions</SectionMarker>
               <h2 className={sectionHeadingClassName}>
-                Built for agreements across your entire organization.
+                Built for agreements across all your operations.
               </h2>
               <p className={sectionLeadClassName}>
-                Streamline workflows across departments with tailored electronic signature solutions.
+                Whether preparing vendor NDAs, employee offer letters, or client service agreements, SignuDoc handles the entire signing lifecycle.
               </p>
             </div>
 
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="panel p-6 transition hover:shadow-md">
-                <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-blue-100 font-bold text-blue-600">
+            <div className="mx-auto mt-12 grid max-w-[64rem] gap-6 sm:grid-cols-3">
+              <div className="panel p-6 sm:p-7 space-y-4">
+                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                   <Briefcase className="size-5" />
-                </div>
-                <h3 className="text-lg font-bold text-(--fg)">Sales & Commercial</h3>
-                <p className="mt-2 text-sm leading-relaxed text-(--secondary)">
-                  Close deals faster. Send client contracts, sales orders, master service agreements, and proposals.
+                </span>
+                <h3 className="text-lg font-bold text-(--fg)">Sales & Client Deals</h3>
+                <p className="text-sm leading-relaxed text-(--secondary)">
+                  Close service contracts, master agreements, and proposals quickly with automated signer ordering and reminders.
                 </p>
               </div>
 
-              <div className="panel p-6 transition hover:shadow-md">
-                <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-purple-100 font-bold text-purple-600">
+              <div className="panel p-6 sm:p-7 space-y-4">
+                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
                   <Users className="size-5" />
-                </div>
-                <h3 className="text-lg font-bold text-(--fg)">Human Resources</h3>
-                <p className="mt-2 text-sm leading-relaxed text-(--secondary)">
-                  Fast onboarding. Send job offers, NDAs, contractor agreements, and policy acknowledgments.
+                </span>
+                <h3 className="text-lg font-bold text-(--fg)">HR & Onboarding</h3>
+                <p className="text-sm leading-relaxed text-(--secondary)">
+                  Deliver offer letters, employee policies, and non-disclosure agreements with mobile-friendly signing for new hires.
                 </p>
               </div>
 
-              <div className="panel p-6 transition hover:shadow-md">
-                <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-emerald-100 font-bold text-emerald-600">
+              <div className="panel p-6 sm:p-7 space-y-4">
+                <span className="inline-flex size-11 items-center justify-center rounded-xl bg-purple-50 text-purple-600">
                   <Scale className="size-5" />
-                </div>
-                <h3 className="text-lg font-bold text-(--fg)">Legal & Compliance</h3>
-                <p className="mt-2 text-sm leading-relaxed text-(--secondary)">
-                  Tamper-evident PAdES seals with hash-chained audit trails compliant with IT Act 2000, eIDAS, and ESIGN.
-                </p>
-              </div>
-
-              <div className="panel p-6 transition hover:shadow-md">
-                <div className="mb-4 flex size-11 items-center justify-center rounded-xl bg-amber-100 font-bold text-amber-600">
-                  <FileText className="size-5" />
-                </div>
-                <h3 className="text-lg font-bold text-(--fg)">Finance & Operations</h3>
-                <p className="mt-2 text-sm leading-relaxed text-(--secondary)">
-                  Authorize vendor contracts, procurement purchase orders, sign-offs, and audit attestations smoothly.
+                </span>
+                <h3 className="text-lg font-bold text-(--fg)">Legal & Operations</h3>
+                <p className="text-sm leading-relaxed text-(--secondary)">
+                  Maintain tamper-proof digital certificates, exact IP audit trails, and sequential execution logs for strict compliance.
                 </p>
               </div>
             </div>
           </div>
         </section>
 
+        {/* Workflow section */}
         <section className="scroll-mt-20 py-14 lg:py-20" id="workflow">
           <div className="page-width">
             <div className="mx-auto max-w-[40rem] text-center">
-              <SectionMarker>How it works</SectionMarker>
+              <SectionMarker>Simple 4-Step Process</SectionMarker>
               <h2 className={sectionHeadingClassName}>
-                Four steps. One signed document.
+                Send agreements in minutes.
               </h2>
               <p className={sectionLeadClassName}>
-                Upload a PDF, set the signing order, place fields, and hit send.
-                Your signers don&apos;t even need an account.
+                No complicated template building or enterprise friction. Upload your contract and send.
               </p>
             </div>
 
-            <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {workflowSteps.map((step, index) => (
-                <li className="panel p-6" key={step.title}>
-                  <span
-                    aria-hidden="true"
-                    className="inline-flex size-10 items-center justify-center rounded-xl bg-(--accent-soft) text-[0.9375rem] font-extrabold text-(--accent-ink)"
-                  >
-                    {index + 1}
-                  </span>
-                  <h3 className="mt-4 text-lg font-extrabold leading-tight tracking-[-0.02em] text-(--fg)">
+            <div className="mx-auto mt-12 grid max-w-[60rem] gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {workflowSteps.map((step) => (
+                <div className="panel p-5 sm:p-6 space-y-2.5" key={step.title}>
+                  <h3 className="text-base font-bold text-(--fg)">
                     {step.title}
                   </h3>
-                  <p className="mt-2 text-[0.9375rem] leading-relaxed text-(--secondary)">
+                  <p className="text-[0.875rem] leading-relaxed text-(--secondary)">
                     {step.body}
                   </p>
-                </li>
+                </div>
               ))}
-            </ol>
+            </div>
           </div>
         </section>
 
-        <section className="py-14 lg:py-20">
+        {/* Security section */}
+        <section className="scroll-mt-20 border-t border-(--border) bg-[rgba(248,250,252,0.6)] py-14 lg:py-20" id="security">
           <div className="page-width">
             <div className="mx-auto max-w-[40rem] text-center">
-              <SectionMarker>Security</SectionMarker>
+              <SectionMarker>Security & Compliance</SectionMarker>
               <h2 className={sectionHeadingClassName}>
-                Your documents stay safe.
+                Bank-level trust built into every pixel.
               </h2>
               <p className={sectionLeadClassName}>
-                Every PDF is encrypted, every action is logged, and every
-                signing link is cryptographically secured. The code is open
-                source so you can verify it yourself.
+                Every PDF is encrypted, every action is logged, and every signing link is cryptographically secured.
               </p>
             </div>
 
@@ -367,38 +311,13 @@ export function LandingShell() {
           </div>
         </section>
 
-        <section className="py-14 lg:py-20">
-          <div className="page-width">
-            <div className="mx-auto max-w-[40rem] text-center">
-              <SectionMarker>Pricing</SectionMarker>
-              <h2 className={sectionHeadingClassName}>
-                Free beats $120 a year.
-              </h2>
-              <p className={sectionLeadClassName}>
-                Everything below is included. Forever. For $0. See how that
-                stacks up against a typical per-seat e-signature plan.
-              </p>
-            </div>
-
-            <div className="mx-auto mt-10 max-w-[60rem]">
-              <ComparisonTable />
-            </div>
-
-            <div className="mt-8 flex flex-col items-center gap-3 text-center">
-              <LandingSessionPrimaryAction />
-              <p className="text-sm text-(--tertiary)">
-                Your signers never need to create an account.
-              </p>
-            </div>
-          </div>
-        </section>
-
+        {/* FAQ section */}
         <section className="py-14 lg:py-20">
           <div className="page-width">
             <div className="mx-auto max-w-[48rem]">
               <div className="text-center">
-                <SectionMarker>FAQ</SectionMarker>
-                <h2 className={sectionHeadingClassName}>Quick answers.</h2>
+                <SectionMarker>Frequently Asked Questions</SectionMarker>
+                <h2 className={sectionHeadingClassName}>Common questions.</h2>
               </div>
               <div className="mt-8 space-y-3">
                 {faqItems.map((item) => (
@@ -419,25 +338,24 @@ export function LandingShell() {
           </div>
         </section>
 
+        {/* Closing Banner */}
         <section className="page-width pb-10 pt-6 lg:pb-14">
-          <div className="rounded-[2rem] bg-(--accent) px-6 py-14 text-center sm:px-10 lg:py-20">
+          <div className="rounded-[2rem] bg-(--accent) px-6 py-14 text-center sm:px-10 lg:py-20 shadow-md">
             <div className="mx-auto max-w-[44rem]">
-              <p className="text-sm font-semibold text-white/80">Start free</p>
+              <p className="text-sm font-semibold text-white/80">Private Workspace</p>
               <h2 className="mt-3 text-[clamp(2rem,4.5vw,3.25rem)] font-extrabold leading-[1.06] tracking-[-0.04em] text-white">
-                Send your next agreement. On us.
+                Manage Your Agreements With Total Control.
               </h2>
               <p className="mx-auto mt-4 max-w-xl text-[1.0625rem] leading-relaxed text-white/85">
-                No credit card. No per-envelope fees. Just upload and send.
+                Private, secure, and ready whenever you need to execute contracts.
               </p>
 
               <div className="mt-8 flex flex-wrap justify-center gap-3">
                 <LandingSessionPrimaryAction tone="inverse" />
-                <LandingSessionLoginAction tone="inverse" />
               </div>
 
               <p className="mt-7 text-sm text-white/75">
-                Free • no signer account required • up to 10 signers per
-                document
+                Private workspace • No signer account required • Tamper-proof PAdES certificates
               </p>
             </div>
           </div>
@@ -477,136 +395,5 @@ function SecurityPillarCard({ body, icon: Icon, title }: SecurityPillar) {
         </p>
       </div>
     </div>
-  );
-}
-
-function ComparisonTable() {
-  return (
-    <div className="panel overflow-hidden">
-      {/* Desktop table */}
-      <div className="hidden p-3 sm:block">
-        <table className="w-full border-separate border-spacing-0 text-left">
-          <thead>
-            <tr>
-              <th className="w-[36%] px-5 py-4 text-[0.8125rem] font-semibold text-(--tertiary)">
-                Feature
-              </th>
-              <th className="w-[32%] rounded-t-2xl bg-(--accent-softer) px-5 py-4 text-center">
-                <span className="inline-flex items-center gap-2 text-[1.0625rem] font-extrabold tracking-[-0.02em] text-(--fg)">
-                  <BrandMark className="size-6 rounded-[0.5rem]" />
-                  SignuDoc
-                </span>
-              </th>
-              <th className="w-[32%] px-5 py-4 text-center">
-                <span className="text-[1.0625rem] font-bold tracking-[-0.02em] text-(--tertiary)">
-                  Per-seat plans
-                </span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {comparisonRows.map((row, index) => (
-              <tr key={row.feature}>
-                <td className="border-t border-(--border) px-5 py-4 text-[0.9375rem] font-semibold text-(--fg)">
-                  {row.feature}
-                </td>
-                <td
-                  className={cn(
-                    "border-t border-[rgb(var(--accent-rgb)/0.12)] bg-(--accent-softer) px-5 py-4 text-center",
-                    index === comparisonRows.length - 1 && "rounded-b-2xl",
-                  )}
-                >
-                  <ComparisonValue advantage value={row.signudoc} />
-                </td>
-                <td className="border-t border-(--border) px-5 py-4 text-center text-(--secondary)">
-                  <ComparisonValue value={row.perSeat} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Mobile stacked layout */}
-      <div className="space-y-3 p-4 sm:hidden">
-        {comparisonRows.map((row) => (
-          <div className="well overflow-hidden" key={row.feature}>
-            <p className="px-4 pb-2 pt-3.5 text-[0.8125rem] font-semibold text-(--tertiary)">
-              {row.feature}
-            </p>
-            <ComparisonMobileRow
-              advantage
-              label="SignuDoc"
-              value={row.signudoc}
-            />
-            <ComparisonMobileRow label="Per-seat plans" value={row.perSeat} />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ComparisonMobileRow({
-  advantage = false,
-  label,
-  value,
-}: {
-  advantage?: boolean;
-  label: string;
-  value: string | boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center justify-between gap-4 px-4 py-3",
-        advantage ? "bg-(--accent-softer)" : "text-(--secondary)",
-      )}
-    >
-      <span
-        className={cn(
-          "text-sm",
-          advantage ? "font-extrabold text-(--fg)" : "font-semibold",
-        )}
-      >
-        {label}
-      </span>
-      <span className="max-w-[58%] text-right">
-        <ComparisonValue advantage={advantage} value={value} />
-      </span>
-    </div>
-  );
-}
-
-function ComparisonValue({
-  advantage = false,
-  value,
-}: {
-  advantage?: boolean;
-  value: string | boolean;
-}) {
-  if (typeof value === "boolean") {
-    return value ? (
-      <span className="inline-flex size-7 items-center justify-center rounded-full bg-(--success-soft) text-(--success)">
-        <CheckIcon aria-hidden="true" className="size-4" strokeWidth={3} />
-        <span className="sr-only">Included</span>
-      </span>
-    ) : (
-      <span className="inline-flex size-7 items-center justify-center rounded-full bg-(--danger-soft) text-(--danger)">
-        <XIcon aria-hidden="true" className="size-4" strokeWidth={3} />
-        <span className="sr-only">Not included</span>
-      </span>
-    );
-  }
-
-  return (
-    <span
-      className={cn(
-        "text-[0.9375rem] leading-relaxed",
-        advantage && "font-extrabold text-(--accent-ink)",
-      )}
-    >
-      {value}
-    </span>
   );
 }

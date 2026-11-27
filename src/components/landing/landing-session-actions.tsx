@@ -8,7 +8,7 @@ import { cn } from "@/lib/cn";
 
 type LandingSessionActionProps = {
   className?: string;
-  /** "inverse" is for a button that sits on the violet closing panel. */
+  /** "inverse" is for a button that sits on the accent closing panel. */
   tone?: "default" | "inverse";
 };
 
@@ -25,15 +25,16 @@ export function LandingSessionPrimaryAction({
         tone === "inverse"
           ? cn(
               buttonVariants({ size: "lg", variant: "outline" }),
-              "border-transparent bg-white text-(--accent-ink) hover:border-transparent hover:bg-(--accent-soft)",
+              "border-transparent bg-white text-(--accent-ink) hover:border-transparent hover:bg-(--accent-soft) font-bold",
             )
           : buttonVariants({ size: "lg" }),
+        "font-bold shadow-xs",
         className,
       )}
-      href={authenticated ? "/dashboard" : "/signup"}
+      href={authenticated ? "/dashboard" : "/login"}
       prefetch
     >
-      {authenticated ? "Go to dashboard" : "Start free"}
+      {authenticated ? "Go to dashboard" : "Log In to Portal"}
     </Link>
   );
 }
@@ -54,12 +55,13 @@ export function LandingSessionLoginAction({
         buttonVariants({ size: "lg", variant: "outline" }),
         tone === "inverse" &&
           "border-white/45 bg-transparent text-white hover:border-white hover:bg-white/10",
+        "font-semibold",
         className,
       )}
       href="/login"
       prefetch
     >
-      Log in
+      Portal Login
     </Link>
   );
 }
