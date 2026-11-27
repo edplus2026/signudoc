@@ -13,7 +13,13 @@ import { isHostedMode } from "@/lib/utils/env";
 export default async function Home() {
   await connection();
 
-  const session = await getAuthSession();
+  let session = null;
+  try {
+    session = await getAuthSession();
+  } catch {
+    session = null;
+  }
+
   if (session) {
     redirect("/dashboard");
   }

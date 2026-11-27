@@ -64,12 +64,9 @@ async function loadView(): Promise<{
 
     return { storedSupportAddress, view };
   } catch (error) {
-    // No database connected at all. The page can still say so.
-    if (error instanceof ServiceConfigurationError) {
-      return { storedSupportAddress: null, view: { view: "no_database" } };
-    }
-
-    throw error;
+    // Database is missing, unmigrated, or unreachable. Return friendly guidance.
+    console.error("[setup] Could not connect to database:", error);
+    return { storedSupportAddress: null, view: { view: "no_database" } };
   }
 }
 

@@ -4,8 +4,9 @@ import { connection } from "next/server";
 
 import { AuthShell } from "@/components/layout/auth-shell";
 import { BrandingProvider } from "@/components/layout/branding-provider";
+import { buildBranding } from "@/lib/branding";
 import { getInstallMetadata, redirectToSetupIfNeeded } from "@/lib/install";
-import { getBranding } from "@/lib/settings";
+import { getBranding, resolveSettings } from "@/lib/settings";
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection();
@@ -21,8 +22,15 @@ export default async function UnauthenticatedLayout({
   await connection();
   await redirectToSetupIfNeeded();
 
+  let branding;
+  try {
+    branding = await getBranding();
+  } catch {
+    branding = buildBranding(resolveSettings(null));
+  }
+
   return (
-    <BrandingProvider branding={await getBranding()}>
+    <BrandingProvider branding={branding}>
       <AuthShell>{children}</AuthShell>
     </BrandingProvider>
   );
