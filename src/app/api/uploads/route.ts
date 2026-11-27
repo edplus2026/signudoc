@@ -11,7 +11,8 @@ import {
   authorizeDirectUpload,
   DirectUploadRequestError,
 } from "@/lib/services/direct-upload";
-import { supportsDirectUploads } from "@/lib/services/storage";
+import { hasBlobCredentials, supportsDirectUploads } from "@/lib/services/storage";
+import { ServiceConfigurationError } from "@/lib/services/service-config";
 
 // Hands the browser a short-lived signed URL for sending one PDF straight to
 // Vercel Blob. Called by the Blob SDK from the upload page, never by hand.
@@ -36,6 +37,16 @@ export async function POST(request: Request) {
     return rateLimitResponse;
   }
 
+  if (!hasBlobCredentials()) {
+    return NextResponse.json(
+      {
+        error:
+          "Vercel Blob store is not connected. In Vercel, open the Storage tab, add Blob, and connect it to your project.",
+      },
+      { status: 503 },
+    );
+  }
+
   if (!supportsDirectUploads()) {
     return NextResponse.json(
       { error: "Direct uploads are not available on this install." },
@@ -54,6 +65,20 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof DirectUploadRequestError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+
+    if (
+      error instanceof ServiceConfigurationError ||
+      (error instanceof Error &&
+        error.message.includes("BLOB_READ_WRITE_TOKEN"))
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Vercel Blob store is not connected. In Vercel, open the Storage tab, add Blob, and connect it to your project.",
+        },
+        { status: 503 },
+      );
     }
 
     logRouteError(error, {

@@ -557,8 +557,13 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
       startTransition(() => {
         router.push(redirectPath);
       });
-    } catch {
-      setErrorMessage("Something went wrong. Please try again.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      setErrorMessage(
+        msg && !msg.includes("object")
+          ? msg
+          : "Unable to start the upload. Please ensure Vercel Blob is connected in the Storage tab.",
+      );
       setIsCreatingDraft(false);
     }
   }
