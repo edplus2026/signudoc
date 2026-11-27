@@ -148,10 +148,10 @@ const fieldTools: readonly FieldTool[] = [
   {
     defaultHeight: 0.07,
     defaultWidth: 0.24,
-    label: "Signature",
+    label: "Digital Signature",
     minHeight: 0.0045,
     minWidth: 0.006,
-    placeholderLabel: "Sign",
+    placeholderLabel: "Digital Signature",
     type: "signature",
   },
   {
@@ -1456,6 +1456,11 @@ function FieldEditor({
         <p className="mt-1 text-base font-extrabold text-(--fg)">
           {tool.label}
         </p>
+        {field.type === "signature" ? (
+          <p className="mt-1 text-xs text-(--secondary)">
+            Digitally sealed with cryptographic PAdES certificate, timestamp, and audit trail upon completion.
+          </p>
+        ) : null}
       </div>
 
       <div className="mt-4 space-y-4">
