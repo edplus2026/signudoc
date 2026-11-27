@@ -322,9 +322,10 @@ test("the storage driver is chosen from what is connected", () => {
   assert.equal(resolveStorageDriver({}), "local");
   assert.equal(resolveStorageDriver(connectedEnv), "blob");
   assert.equal(resolveStorageDriver({ BLOB_STORE_ID: "store_abc" }), "blob");
-  // On Vercel there is no disk, so Blob is the only option even before a
-  // store is connected. Creating the service then names what is missing.
-  assert.equal(resolveStorageDriver({ VERCEL: "1" }), "blob");
+  // On Vercel without Blob credentials, Postgres storage is used so documents
+  // are stored in the connected Neon database without requiring Blob.
+  assert.equal(resolveStorageDriver({ VERCEL: "1" }), "postgres");
+  assert.equal(resolveStorageDriver({ VERCEL: "1", ...connectedEnv }), "blob");
   assert.equal(
     resolveStorageDriver({ ...connectedEnv, STORAGE_DRIVER: "local" }),
     "local",
@@ -333,5 +334,6 @@ test("the storage driver is chosen from what is connected", () => {
   assert.throws(() => resolveStorageDriver({ STORAGE_DRIVER: "r2" }), /r2/);
 
   assert.equal(supportsDirectUploads(connectedEnv), true);
+  assert.equal(supportsDirectUploads({ VERCEL: "1" }), false);
   assert.equal(supportsDirectUploads({}), false);
 });

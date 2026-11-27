@@ -2,6 +2,7 @@ import { type EnvSource } from "../utils/env.ts";
 import { createBlobStorageService } from "./storage/blob.ts";
 import { resolveStorageDriver } from "./storage/driver.ts";
 import { createLocalStorageService } from "./storage/local.ts";
+import { createPostgresStorageService } from "./storage/postgres.ts";
 import { type StorageService } from "./storage/types.ts";
 
 export {
@@ -19,6 +20,8 @@ export {
   supportsDirectUploads,
   type StorageDriver,
 } from "./storage/driver.ts";
+
+export { createPostgresStorageService } from "./storage/postgres.ts";
 
 type CreateStorageServiceOptions = {
   env?: EnvSource;
@@ -49,6 +52,8 @@ export function createStorageService({
   switch (resolveStorageDriver(env)) {
     case "blob":
       return createBlobStorageService({ env });
+    case "postgres":
+      return createPostgresStorageService();
     case "local":
       return createLocalStorageService({ env });
   }

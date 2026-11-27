@@ -424,6 +424,15 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
       return;
     }
 
+    if (!directUploadPrefix && file.size > 4.5 * 1024 * 1024) {
+      setErrorMessage(
+        "Files uploaded without Vercel Blob are limited to 4.5 MB. Please choose a PDF under 4.5 MB.",
+      );
+      setSummary(null);
+      startThumbnail(null);
+      return;
+    }
+
     startThumbnail(file);
 
     const titleSuggestion = getTitleSuggestion(file.name);
@@ -562,7 +571,7 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
       setErrorMessage(
         msg && !msg.includes("object")
           ? msg
-          : "Unable to start the upload. Please ensure Vercel Blob is connected in the Storage tab.",
+          : "Unable to complete the upload. Please verify the document and try again.",
       );
       setIsCreatingDraft(false);
     }
