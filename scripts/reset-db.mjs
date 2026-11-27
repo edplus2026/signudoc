@@ -40,7 +40,7 @@ async function reset() {
     try {
       await client.query(`TRUNCATE TABLE ${table} CASCADE`);
       console.log(`  ✓ Cleared ${table}`);
-    } catch (err) {
+    } catch {
       // Table may not have records or may not exist in some migrations
     }
   }

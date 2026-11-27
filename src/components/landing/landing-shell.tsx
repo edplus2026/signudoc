@@ -9,7 +9,6 @@ import {
   Link2,
   Scale,
   ShieldCheck,
-  Sparkles,
   Users,
   XIcon,
 } from "lucide-react";

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import fs from "node:fs";
-import net from "node:net";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { createServer } from "pglite-server";

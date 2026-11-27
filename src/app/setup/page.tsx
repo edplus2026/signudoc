@@ -9,7 +9,6 @@ import {
 } from "@/components/setup/setup-shell";
 import { getAuthSession } from "@/lib/auth/server";
 import { buildBranding } from "@/lib/branding";
-import { ServiceConfigurationError } from "@/lib/services/service-config";
 import {
   getSetupState,
   readStoredSettings,

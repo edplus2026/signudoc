@@ -39,6 +39,10 @@ const nextConfig: NextConfig = {
       "./src/assets/fonts/*.ttf",
       "./node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm",
     ],
+    "/sign/**": [
+      "./src/assets/fonts/*.ttf",
+      "./node_modules/harfbuzzjs/dist/harfbuzz-subset.wasm",
+    ],
   },
 };
 

@@ -17,7 +17,6 @@ import {
 
 const PRIMARY_COLOR = "0F172A"; // Slate 900
 const ACCENT_COLOR = "2563EB";  // Blue 600
-const SUCCESS_COLOR = "16A34A"; // Green 600
 const MUTED_COLOR = "475569";   // Slate 600
 const BORDER_COLOR = "CBD5E1";  // Slate 300
 const BG_HEADER = "F1F5F9";     // Slate 100
@@ -36,14 +35,6 @@ function createH2(text) {
     text: text,
     heading: HeadingLevel.HEADING_2,
     spacing: { before: 280, after: 100 },
-  });
-}
-
-function createH3(text) {
-  return new Paragraph({
-    text: text,
-    heading: HeadingLevel.HEADING_3,
-    spacing: { before: 180, after: 60 },
   });
 }
 

@@ -38,14 +38,6 @@ function createHeading2(text) {
   });
 }
 
-function createHeading3(text) {
-  return new Paragraph({
-    text: text,
-    heading: HeadingLevel.HEADING_3,
-    spacing: { before: 200, after: 80 },
-  });
-}
-
 function createPara(text, options = {}) {
   return new Paragraph({
     spacing: { after: 120, line: 280 },
