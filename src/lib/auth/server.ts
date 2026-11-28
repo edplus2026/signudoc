@@ -407,7 +407,9 @@ export function createAppAuth({
       enabled: true,
       maxPasswordLength: 128,
       minPasswordLength: 15,
-      requireEmailVerification: true,
+      requireEmailVerification: Boolean(
+        env.RESEND_API_KEY?.trim() && env.REQUIRE_EMAIL_VERIFICATION === "1",
+      ),
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
         try {

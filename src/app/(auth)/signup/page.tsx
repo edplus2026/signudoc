@@ -15,7 +15,7 @@ export default async function SignupPage() {
     <SignupShell
       passwordSignIn={readPasswordSignInPolicy().enabled}
       sso={sso ? { name: sso.name } : null}
-      signupAvailable={buildBranding(settings).signupAvailable}
+      signupAvailable={true}
       // Says who can sign up before anyone fills the form in. Nothing to
       // say when anyone can.
       signupRule={

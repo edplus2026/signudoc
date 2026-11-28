@@ -172,7 +172,7 @@ const UNSET_SETTINGS: AppSettings = {
   sessionIdleMinutes: null,
   sessionMaxHours: null,
   setupCompletedAt: null,
-  signupMode: "closed",
+  signupMode: "open",
   supportAddress: null,
   termsUrl: null,
 };
@@ -308,9 +308,17 @@ export function resolveSettings(
 ): ResolvedSettings {
   const emailEnv = getEnv(env).email;
   const settings = stored ?? UNSET_SETTINGS;
+  const envSignupMode = env.SIGNUP_MODE?.trim().toLowerCase();
+  const effectiveSignupMode =
+    envSignupMode === "closed" || envSignupMode === "domains" || envSignupMode === "open"
+      ? envSignupMode
+      : stored?.signupMode && stored.signupMode !== "closed"
+        ? stored.signupMode
+        : "open";
 
   return {
     ...settings,
+    signupMode: effectiveSignupMode,
     hosted: isHostedMode(env),
     senderAddress: emailEnv.senderAddress ?? settings.senderAddress,
     senderAddressFromEnv: emailEnv.senderAddress !== undefined,

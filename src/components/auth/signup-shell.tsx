@@ -439,9 +439,18 @@ function LiveSignupShell({
       return;
     }
 
-    setSuccessEmail(validationResult.data.email);
-    setSuccessMessage(defaultSuccessMessage);
-    setShowSuccess(true);
+    const data = result.data as { session?: unknown; user?: unknown } | null;
+    if (data?.session) {
+      setSuccessMessage("Account created successfully! Redirecting to dashboard...");
+      setShowSuccess(true);
+      setTimeout(() => {
+        window.location.assign("/dashboard");
+      }, 1000);
+    } else {
+      setSuccessEmail(validationResult.data.email);
+      setSuccessMessage(defaultSuccessMessage);
+      setShowSuccess(true);
+    }
     setIsSubmitting(false);
   }
 

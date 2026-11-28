@@ -31,10 +31,10 @@ export function LandingSessionPrimaryAction({
         "font-bold shadow-xs",
         className,
       )}
-      href={authenticated ? "/dashboard" : "/login"}
+      href={authenticated ? "/dashboard" : "/signup"}
       prefetch
     >
-      {authenticated ? "Go to dashboard" : "Log In to Portal"}
+      {authenticated ? "Go to dashboard" : "Create Account"}
     </Link>
   );
 }
@@ -61,7 +61,7 @@ export function LandingSessionLoginAction({
       href="/login"
       prefetch
     >
-      Portal Login
+      Log In
     </Link>
   );
 }

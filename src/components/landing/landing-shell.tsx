@@ -14,7 +14,10 @@ import { Brand } from "@/components/layout/brand";
 import { PublicSessionMenu } from "@/components/layout/public-session-menu";
 import { PublicLegalFooter } from "@/components/layout/public-legal-links";
 import { LandingDashboardPreview } from "@/components/landing/dashboard-preview";
-import { LandingSessionPrimaryAction } from "@/components/landing/landing-session-actions";
+import {
+  LandingSessionLoginAction,
+  LandingSessionPrimaryAction,
+} from "@/components/landing/landing-session-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
@@ -138,13 +141,23 @@ export function LandingShell() {
             >
               <Link
                 className={cn(
-                  buttonVariants({ size: "sm" }),
-                  "px-4 font-bold shadow-xs",
+                  buttonVariants({ size: "sm", variant: "ghost" }),
+                  "font-bold",
                 )}
                 href="/login"
                 prefetch
               >
-                Portal Login
+                Log In
+              </Link>
+              <Link
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "px-4 font-bold shadow-xs",
+                )}
+                href="/signup"
+                prefetch
+              >
+                Create Account
               </Link>
             </nav>
           </PublicSessionMenu>
@@ -171,6 +184,7 @@ export function LandingShell() {
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <LandingSessionPrimaryAction />
+              <LandingSessionLoginAction />
               <Link
                 className={buttonVariants({ size: "lg", variant: "outline" })}
                 href="#workflow"
