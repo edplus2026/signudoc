@@ -2,8 +2,11 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { LandingShell } from "@/components/landing/landing-shell";
+import { BrandingProvider } from "@/components/layout/branding-provider";
 import { getAuthSession } from "@/lib/auth/server";
+import { buildBranding } from "@/lib/branding";
 import { redirectToSetupIfNeeded } from "@/lib/install";
+import { getBranding, resolveSettings } from "@/lib/settings";
 
 // The front door. A new install sends its first visitor to setup. After
 // that, the hosted service shows its landing page, and every other install
@@ -28,5 +31,16 @@ export default async function Home() {
     redirect("/dashboard");
   }
 
-  return <LandingShell />;
+  let branding;
+  try {
+    branding = await getBranding();
+  } catch {
+    branding = buildBranding(resolveSettings(null));
+  }
+
+  return (
+    <BrandingProvider branding={branding}>
+      <LandingShell />
+    </BrandingProvider>
+  );
 }

@@ -111,8 +111,8 @@ export function LandingShell() {
   return (
     <div className="flex min-h-screen flex-col text-(--fg)">
       <header className="sticky top-0 z-30 border-b border-[rgba(0,0,0,0.06)] bg-[rgba(255,255,255,0.92)] backdrop-blur-md">
-        <div className="page-width flex items-center justify-between gap-4 py-3 sm:py-4">
-          <div className="flex items-center gap-8">
+        <div className="page-width flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3 sm:gap-4 sm:py-4">
+          <div className="flex min-w-0 items-center gap-8">
             <Brand href="/" />
             <nav className="hidden md:flex items-center gap-6 text-[0.9375rem] font-semibold text-(--secondary)">
               <Link href="#solutions" className="transition hover:text-(--fg)">
@@ -137,12 +137,12 @@ export function LandingShell() {
           <PublicSessionMenu>
             <nav
               aria-label="Private portal navigation"
-              className="flex items-center gap-2 sm:gap-3"
+              className="flex shrink-0 items-center gap-1.5 sm:gap-3"
             >
               <Link
                 className={cn(
                   buttonVariants({ size: "sm", variant: "ghost" }),
-                  "font-bold",
+                  "px-2.5 font-bold sm:px-3",
                 )}
                 href="/login"
                 prefetch
@@ -152,7 +152,7 @@ export function LandingShell() {
               <Link
                 className={cn(
                   buttonVariants({ size: "sm" }),
-                  "px-4 font-bold shadow-xs",
+                  "px-3 font-bold shadow-xs sm:px-4",
                 )}
                 href="/signup"
                 prefetch

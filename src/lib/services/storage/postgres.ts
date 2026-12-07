@@ -1,5 +1,3 @@
-import { Readable } from "node:stream";
-
 import { getDb, type DbPool } from "../../db/connection.ts";
 import {
   normalizeStorageKey,
@@ -11,10 +9,10 @@ import {
 
 const POSTGRES_BUCKET_NAME = "postgres";
 
-let hasEnsuredTable = false;
+const ensuredPools = new WeakSet<DbPool>();
 
 async function ensureStorageTable(db: DbPool): Promise<void> {
-  if (hasEnsuredTable) {
+  if (ensuredPools.has(db)) {
     return;
   }
 
@@ -30,7 +28,7 @@ async function ensureStorageTable(db: DbPool): Promise<void> {
     );
   `);
 
-  hasEnsuredTable = true;
+  ensuredPools.add(db);
 }
 
 export type CreatePostgresStorageServiceOptions = {
@@ -88,9 +86,12 @@ export function createPostgresStorageService({
 
     async getObjectStream(key: string) {
       const object = await this.getObject(key);
-      const stream = Readable.toWeb(
-        Readable.from([object.body]),
-      ) as ReadableStream<Uint8Array>;
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(object.body);
+          controller.close();
+        },
+      });
 
       return {
         bucketName: POSTGRES_BUCKET_NAME,

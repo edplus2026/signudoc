@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   useState,
   type ChangeEvent,
@@ -292,6 +293,7 @@ function LiveSignupShell({
   signupRule: string | null;
   sso: SsoOption | null;
 }) {
+  const router = useRouter();
   const [values, setValues] = useState<SignupFormValues>(
     createSignupFormValues(),
   );
@@ -439,19 +441,25 @@ function LiveSignupShell({
       return;
     }
 
-    const data = result.data as { session?: unknown; user?: unknown } | null;
-    if (data?.session) {
-      setSuccessMessage("Account created successfully! Redirecting to dashboard...");
+    const data = result.data as {
+      session?: unknown;
+      token?: string | null;
+      user?: unknown;
+    } | null;
+    if (data?.token || data?.session) {
+      setSuccessMessage(
+        "Account created successfully! Redirecting to dashboard...",
+      );
       setShowSuccess(true);
-      setTimeout(() => {
-        window.location.assign("/dashboard");
-      }, 1000);
+      setIsSubmitting(false);
+      router.push("/dashboard");
+      router.refresh();
     } else {
       setSuccessEmail(validationResult.data.email);
       setSuccessMessage(defaultSuccessMessage);
       setShowSuccess(true);
+      setIsSubmitting(false);
     }
-    setIsSubmitting(false);
   }
 
   return (

@@ -12,6 +12,7 @@ import { type Branding } from "../branding.ts";
 import { getDb } from "../db/connection.ts";
 import {
   createEmailService,
+  resolveEmailDriver,
   type EmailService,
   type TransactionalEmailMessage,
 } from "../services/email.ts";
@@ -291,6 +292,9 @@ export function createAppAuth({
   };
   const sso = readSsoConfig(env);
   const passwordPolicy = readPasswordSignInPolicy(env);
+  const requireEmailVerification = Boolean(
+    env.RESEND_API_KEY?.trim() || resolveEmailDriver(env) === "capture",
+  );
   const plugins = [
     // Single sign-on with the organization's identity provider (sso.ts).
     // Its sign-ins do not ask for this app's second step: the provider's
@@ -379,9 +383,25 @@ export function createAppAuth({
     },
     baseURL,
     database,
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user) => {
+            if (!requireEmailVerification) {
+              return {
+                data: {
+                  ...user,
+                  emailVerified: true,
+                },
+              };
+            }
+          },
+        },
+      },
+    },
     emailVerification: {
-      sendOnSignIn: true,
-      sendOnSignUp: true,
+      sendOnSignIn: requireEmailVerification,
+      sendOnSignUp: requireEmailVerification,
       sendVerificationEmail: async ({ url, user }) => {
         // The administrator created by first-run setup is verified by
         // setup itself; there is no working email to send through yet.
@@ -407,9 +427,7 @@ export function createAppAuth({
       enabled: true,
       maxPasswordLength: 128,
       minPasswordLength: 15,
-      requireEmailVerification: Boolean(
-        env.RESEND_API_KEY?.trim() && env.REQUIRE_EMAIL_VERIFICATION === "1",
-      ),
+      requireEmailVerification,
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
         try {

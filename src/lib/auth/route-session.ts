@@ -13,7 +13,12 @@ export async function requireVerifiedSenderSession(request: Request) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  if (session.user.emailVerified === true) {
+  const emailVerificationRequired = Boolean(
+    process.env.RESEND_API_KEY?.trim() ||
+      process.env.EMAIL_DRIVER?.trim().toLowerCase() === "capture",
+  );
+
+  if (session.user.emailVerified === true || !emailVerificationRequired) {
     if (await needsTwoFactorSetup(await getSettings(), session.user)) {
       return NextResponse.json(
         { error: "Set up two-step sign-in before continuing." },

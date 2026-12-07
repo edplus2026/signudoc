@@ -310,11 +310,11 @@ export function resolveSettings(
   const settings = stored ?? UNSET_SETTINGS;
   const envSignupMode = env.SIGNUP_MODE?.trim().toLowerCase();
   const effectiveSignupMode =
-    envSignupMode === "closed" || envSignupMode === "domains" || envSignupMode === "open"
+    envSignupMode === "closed" ||
+    envSignupMode === "domains" ||
+    envSignupMode === "open"
       ? envSignupMode
-      : stored?.signupMode && stored.signupMode !== "closed"
-        ? stored.signupMode
-        : "open";
+      : settings.signupMode;
 
   return {
     ...settings,
