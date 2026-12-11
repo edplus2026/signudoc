@@ -387,7 +387,7 @@ export function createAppAuth({
       user: {
         create: {
           before: async (user) => {
-            if (!requireEmailVerification) {
+            if (!requireEmailVerification || isRunningSetup()) {
               return {
                 data: {
                   ...user,

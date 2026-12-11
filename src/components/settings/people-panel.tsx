@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
+import { ShellButton } from "@/components/shared/form-shell";
 import type { PeopleList, Person, PersonRole } from "@/lib/people";
 
 // Who has an account on this install, and which of them are administrators.
@@ -59,6 +60,13 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
   const [resettingId, setResettingId] = useState<string | null>(null);
   const [verificationNote, setVerificationNote] = useState("");
+  const [isAddingEmployee, setIsAddingEmployee] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newRole, setNewRole] = useState<PersonRole>("user");
+  const [createPending, setCreatePending] = useState(false);
+  const [createSuccess, setCreateSuccess] = useState<string | null>(null);
 
   useEffect(() => {
     latestSearch.current = search;
@@ -243,6 +251,62 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
     }
   }
 
+  async function handleAddEmployee(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (createPending) {
+      return;
+    }
+
+    setError(null);
+    setCreateSuccess(null);
+    setCreatePending(true);
+
+    try {
+      const response = await fetch("/api/admin/people", {
+        body: JSON.stringify({
+          email: newEmail.trim(),
+          name: newName.trim(),
+          password: newPassword,
+          role: newRole,
+          search,
+        }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      });
+      const payload = (await response
+        .json()
+        .catch(() => null)) as PeopleResponse;
+      const updated = readPeopleList(payload);
+
+      if (!response.ok || !updated) {
+        setError(payload?.error ?? GENERIC_ERROR_MESSAGE);
+        return;
+      }
+
+      const addedEmail = newEmail.trim();
+      setNewName("");
+      setNewEmail("");
+      setNewPassword("");
+      setNewRole("user");
+      setIsAddingEmployee(false);
+      setCreateSuccess(
+        `Added ${addedEmail}. They can log in immediately with that email and password.`,
+      );
+
+      if (latestSearch.current !== search) {
+        setReloads((count) => count + 1);
+        return;
+      }
+
+      setList(updated);
+    } catch {
+      setError(GENERIC_ERROR_MESSAGE);
+    } finally {
+      setCreatePending(false);
+    }
+  }
+
   const people = list?.people ?? null;
   const administratorCount = list?.administratorCount ?? 0;
   const searching = filter.trim().length > 0 || search.length > 0;
@@ -251,19 +315,106 @@ export function PeoplePanel({ part11Mode = false }: { part11Mode?: boolean }) {
 
   return (
     <div className="space-y-5 border-t border-(--border) pt-8">
-      <div className="space-y-2">
-        <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
-          People
-        </h3>
-        <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
-          Everyone with an account here. Administrators can change these
-          settings, answer signer data requests and receive the finished
-          documents of accounts that are closed. When someone stops being an
-          administrator, the documents they received that way move to an
-          administrator who stays. Keep at least two, so that one person leaving
-          does not lock everyone out.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-2">
+          <h3 className="text-lg font-extrabold tracking-[-0.02em] text-(--fg)">
+            People
+          </h3>
+          <p className="max-w-2xl text-sm leading-6 text-(--secondary)">
+            Everyone with an account here. Administrators can add selected
+            employees, change these settings, answer signer data requests and
+            receive the finished documents of accounts that are closed. Keep at
+            least two administrators so one person leaving does not lock
+            everyone out.
+          </p>
+        </div>
+        <ShellButton
+          className="shrink-0"
+          onClick={() => {
+            setIsAddingEmployee((open) => !open);
+            setError(null);
+            setCreateSuccess(null);
+          }}
+          type="button"
+          variant="secondary"
+        >
+          {isAddingEmployee ? "Cancel" : "Add employee"}
+        </ShellButton>
       </div>
+
+      {createSuccess ? (
+        <div className="notice notice-success" role="status">
+          {createSuccess}
+        </div>
+      ) : null}
+
+      {isAddingEmployee ? (
+        <form className="well grid gap-4 p-4 sm:grid-cols-2 sm:p-5" onSubmit={(event) => void handleAddEmployee(event)}>
+          <label className="grid gap-1.5">
+            <span className="text-[0.8125rem] font-semibold text-(--secondary)">
+              Full name
+            </span>
+            <input
+              className="field-input"
+              disabled={createPending}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="Employee name"
+              required
+              value={newName}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-[0.8125rem] font-semibold text-(--secondary)">
+              Email address
+            </span>
+            <input
+              className="field-input"
+              disabled={createPending}
+              onChange={(event) => setNewEmail(event.target.value)}
+              placeholder="employee@company.com"
+              required
+              type="email"
+              value={newEmail}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-[0.8125rem] font-semibold text-(--secondary)">
+              Temporary password
+            </span>
+            <input
+              className="field-input"
+              disabled={createPending}
+              minLength={15}
+              onChange={(event) => setNewPassword(event.target.value)}
+              placeholder="At least 15 characters"
+              required
+              type="password"
+              value={newPassword}
+            />
+          </label>
+          <label className="grid gap-1.5">
+            <span className="text-[0.8125rem] font-semibold text-(--secondary)">
+              Role
+            </span>
+            <select
+              className="field-input"
+              disabled={createPending}
+              onChange={(event) =>
+                setNewRole(event.target.value === "admin" ? "admin" : "user")
+              }
+              value={newRole}
+            >
+              <option value="user">Member (employee)</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </label>
+          <div className="flex flex-wrap gap-3 sm:col-span-2">
+            <ShellButton loading={createPending} type="submit">
+              Create employee account
+            </ShellButton>
+          </div>
+        </form>
+      ) : null}
 
       {error ? (
         <div className="notice notice-danger" role="alert">

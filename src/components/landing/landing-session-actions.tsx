@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useBranding } from "@/components/layout/branding-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/cn";
@@ -12,12 +13,56 @@ type LandingSessionActionProps = {
   tone?: "default" | "inverse";
 };
 
+export function LandingHeaderActions() {
+  const { signupAvailable } = useBranding();
+
+  return (
+    <nav
+      aria-label="Private portal navigation"
+      className="flex shrink-0 items-center gap-1.5 sm:gap-3"
+    >
+      <Link
+        className={cn(
+          buttonVariants({
+            size: "sm",
+            variant: signupAvailable ? "ghost" : "default",
+          }),
+          signupAvailable ? "px-2.5 font-bold sm:px-3" : "px-3 font-bold shadow-xs sm:px-4",
+        )}
+        href="/login"
+        prefetch
+      >
+        Log In
+      </Link>
+      {signupAvailable ? (
+        <Link
+          className={cn(
+            buttonVariants({ size: "sm" }),
+            "px-3 font-bold shadow-xs sm:px-4",
+          )}
+          href="/signup"
+          prefetch
+        >
+          Create Account
+        </Link>
+      ) : null}
+    </nav>
+  );
+}
+
 export function LandingSessionPrimaryAction({
   className,
   tone = "default",
 }: LandingSessionActionProps) {
   const { data: session } = authClient.useSession();
+  const { signupAvailable } = useBranding();
   const authenticated = !!session;
+  const href = authenticated ? "/dashboard" : signupAvailable ? "/signup" : "/login";
+  const label = authenticated
+    ? "Go to dashboard"
+    : signupAvailable
+      ? "Create Account"
+      : "Log In";
 
   return (
     <Link
@@ -31,10 +76,10 @@ export function LandingSessionPrimaryAction({
         "font-bold shadow-xs",
         className,
       )}
-      href={authenticated ? "/dashboard" : "/signup"}
+      href={href}
       prefetch
     >
-      {authenticated ? "Go to dashboard" : "Create Account"}
+      {label}
     </Link>
   );
 }
@@ -44,8 +89,9 @@ export function LandingSessionLoginAction({
   tone = "default",
 }: LandingSessionActionProps) {
   const { data: session } = authClient.useSession();
+  const { signupAvailable } = useBranding();
 
-  if (session) {
+  if (session || !signupAvailable) {
     return null;
   }
 

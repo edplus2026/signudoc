@@ -60,7 +60,8 @@ const signupModeOptions: Array<{
     value: "domains",
   },
   {
-    description: "Nobody new can create an account.",
+    description:
+      "Private company portal. Nobody from the public can create an account — administrators add selected employees below in People.",
     label: "Nobody",
     value: "closed",
   },

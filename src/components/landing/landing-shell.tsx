@@ -15,11 +15,11 @@ import { PublicSessionMenu } from "@/components/layout/public-session-menu";
 import { PublicLegalFooter } from "@/components/layout/public-legal-links";
 import { LandingDashboardPreview } from "@/components/landing/dashboard-preview";
 import {
+  LandingHeaderActions,
   LandingSessionLoginAction,
   LandingSessionPrimaryAction,
 } from "@/components/landing/landing-session-actions";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/cn";
 
 type WorkflowStep = {
   body: string;
@@ -135,31 +135,7 @@ export function LandingShell() {
           </div>
 
           <PublicSessionMenu>
-            <nav
-              aria-label="Private portal navigation"
-              className="flex shrink-0 items-center gap-1.5 sm:gap-3"
-            >
-              <Link
-                className={cn(
-                  buttonVariants({ size: "sm", variant: "ghost" }),
-                  "px-2.5 font-bold sm:px-3",
-                )}
-                href="/login"
-                prefetch
-              >
-                Log In
-              </Link>
-              <Link
-                className={cn(
-                  buttonVariants({ size: "sm" }),
-                  "px-3 font-bold shadow-xs sm:px-4",
-                )}
-                href="/signup"
-                prefetch
-              >
-                Create Account
-              </Link>
-            </nav>
+            <LandingHeaderActions />
           </PublicSessionMenu>
         </div>
       </header>
