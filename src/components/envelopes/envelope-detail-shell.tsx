@@ -162,6 +162,12 @@ export function EnvelopeDetailShell({
   const [isCancellingDeletion, setIsCancellingDeletion] = useState(false);
   const [deleteReason, setDeleteReason] = useState("");
   const [isSendingReminder, setIsSendingReminder] = useState(false);
+  const [isGeneratingLink, setIsGeneratingLink] = useState(false);
+  const [generatedSigningLink, setGeneratedSigningLink] = useState<{
+    signerName: string;
+    url: string;
+  } | null>(null);
+  const [hasCopiedSigningLink, setHasCopiedSigningLink] = useState(false);
   const [isVoidingEnvelope, setIsVoidingEnvelope] = useState(false);
   const [correctingSigner, setCorrectingSigner] =
     useState<EnvelopeDetailSigner | null>(null);
@@ -288,6 +294,60 @@ export function EnvelopeDetailShell({
       setActionError(payload?.error ?? "Unable to send a reminder right now.");
     } finally {
       setIsSendingReminder(false);
+    }
+  }
+
+  async function handleGenerateSigningLink() {
+    if (!activeSigner) {
+      return;
+    }
+
+    setActionError(null);
+    setHasCopiedSigningLink(false);
+    setIsGeneratingLink(true);
+
+    try {
+      const response = await fetch(`/api/envelopes/${envelopeId}/nudge`, {
+        body: JSON.stringify({ deliveryMode: "link" }),
+        headers: { "content-type": "application/json" },
+        method: "POST",
+      });
+      const payload = (await response.json().catch(() => null)) as {
+        error?: string;
+        signerName?: string;
+        signingUrl?: string;
+      } | null;
+
+      if (!response.ok || !payload?.signingUrl) {
+        setActionError(
+          payload?.error ?? "Unable to create a signing link right now.",
+        );
+        return;
+      }
+
+      setGeneratedSigningLink({
+        signerName: payload.signerName || activeSigner.name,
+        url: payload.signingUrl,
+      });
+    } finally {
+      setIsGeneratingLink(false);
+    }
+  }
+
+  async function handleCopyGeneratedLink() {
+    if (
+      !generatedSigningLink ||
+      typeof navigator === "undefined" ||
+      !navigator.clipboard
+    ) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(generatedSigningLink.url);
+      setHasCopiedSigningLink(true);
+    } catch {
+      setHasCopiedSigningLink(false);
     }
   }
 
@@ -612,6 +672,14 @@ export function EnvelopeDetailShell({
                   Void envelope
                 </ShellButton>
                 <ShellButton
+                  disabled={!activeSigner || isExpired}
+                  loading={isGeneratingLink}
+                  onClick={handleGenerateSigningLink}
+                  variant="secondary"
+                >
+                  Get signing link
+                </ShellButton>
+                <ShellButton
                   disabled={!activeSigner || reminderLimited}
                   loading={isSendingReminder}
                   onClick={handleSendReminder}
@@ -824,6 +892,38 @@ export function EnvelopeDetailShell({
         {actionError ? (
           <div className="notice notice-danger mt-5" role="alert">
             {actionError}
+          </div>
+        ) : null}
+
+        {generatedSigningLink ? (
+          <div
+            className="mt-5 rounded-xl border border-(--success) bg-(--success-soft) p-4 text-sm"
+            role="status"
+          >
+            <p className="font-bold text-(--fg)">
+              Fresh signing link for {generatedSigningLink.signerName}
+            </p>
+            <p className="mt-1 text-(--secondary)">
+              Opening or sharing this link replaces any earlier link for this
+              signer.
+            </p>
+            <div className="well mt-3 overflow-x-auto bg-white px-3 py-2 font-mono text-xs text-(--fg) select-all">
+              {generatedSigningLink.url}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              <ShellButton href={generatedSigningLink.url}>
+                Open signing page
+              </ShellButton>
+              <ShellButton
+                onClick={() => void handleCopyGeneratedLink()}
+                type="button"
+                variant="secondary"
+              >
+                {hasCopiedSigningLink
+                  ? "Copied signing link"
+                  : "Copy signing link"}
+              </ShellButton>
+            </div>
           </div>
         ) : null}
       </section>

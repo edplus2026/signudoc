@@ -137,7 +137,7 @@ function getCanvasFieldLabel(
 
   switch (field.type) {
     case "signature":
-      return "Sign";
+      return "Digital Signature";
     case "initials":
       return "Initial";
     case "date":
@@ -1641,10 +1641,10 @@ function CurrentSignerField({
     return (
       <button
         aria-label={getSummaryLabel(field)}
-        className={`absolute z-2 overflow-hidden rounded-[0.375rem] border-2 border-(--accent) text-(--accent-ink) transition ${
+        className={`absolute z-2 overflow-hidden rounded-[0.375rem] border-2 border-(--accent) text-(--accent-ink) shadow-(--shadow-card) transition ${
           signatureEntry?.value
-            ? "bg-[rgb(var(--accent-rgb)/0.10)]"
-            : "bg-[rgb(var(--accent-rgb)/0.07)] hover:bg-[rgb(var(--accent-rgb)/0.16)]"
+            ? "bg-white/92"
+            : "bg-white/82 hover:bg-white/95"
         }`}
         data-signing-field="true"
         onClick={onSignatureClick}
@@ -1663,9 +1663,9 @@ function CurrentSignerField({
                 unoptimized
               />
             </span>
-          ) : signatureEntry?.value && showInlineValue ? (
+          ) : signatureEntry?.value ? (
             <span
-              className="block max-w-full truncate px-1 text-sm"
+              className="block max-w-full truncate px-1 text-sm text-(--fg)"
               style={{
                 fontFamily:
                   signatureEntry.inputMethod === "typed"
@@ -1673,7 +1673,9 @@ function CurrentSignerField({
                     : undefined,
                 fontSize:
                   signatureEntry.inputMethod === "typed"
-                    ? "1.05rem"
+                    ? showInlineValue
+                      ? "1.05rem"
+                      : "0.85rem"
                     : undefined,
               }}
             >
@@ -1683,7 +1685,11 @@ function CurrentSignerField({
             <span className="block max-w-full truncate px-1 text-xs font-bold">
               {getCanvasFieldLabel(field)}
             </span>
-          ) : null}
+          ) : (
+            <span className="block max-w-full truncate px-1 text-[10px] font-bold">
+              Sign
+            </span>
+          )}
         </span>
       </button>
     );
@@ -1907,7 +1913,7 @@ function VisibleFieldStamp({ field }: { field: SigningVisibleField }) {
   ) {
     return (
       <div
-        className="pointer-events-none absolute z-1 overflow-hidden rounded-[0.375rem] border border-(--border-strong) bg-[rgba(28,29,43,0.03)]"
+        className="pointer-events-none absolute z-1 overflow-hidden rounded-[0.375rem] border border-(--border-strong) bg-white/90"
         data-signing-field="true"
         style={frame}
       >
@@ -1922,28 +1928,33 @@ function VisibleFieldStamp({ field }: { field: SigningVisibleField }) {
     );
   }
 
+  const isSignatureText =
+    field.type === "signature" || field.type === "initials";
+
   return (
     <div
-      className="pointer-events-none absolute z-1 overflow-hidden rounded-[0.375rem] border border-(--border-strong) bg-[rgba(28,29,43,0.03)] text-(--secondary)"
+      className={`pointer-events-none absolute z-1 overflow-hidden rounded-[0.375rem] border border-(--border-strong) ${
+        isSignatureText ? "bg-white/90 text-(--fg)" : "bg-[rgba(28,29,43,0.03)] text-(--secondary)"
+      }`}
       data-signing-field="true"
       style={frame}
     >
       <div className="flex h-full w-full items-center overflow-hidden px-1">
-        {showInlineValue ? (
+        {showInlineValue || isSignatureText ? (
           <p
             className={`truncate ${
               showInlineLabel ? "text-[12px]" : "w-full text-center text-[11px]"
             } font-medium`}
             style={{
               fontFamily:
-                field.inputMethod === "typed" &&
-                (field.type === "signature" || field.type === "initials")
+                field.inputMethod === "typed" && isSignatureText
                   ? typedSignatureFont
                   : undefined,
               fontSize:
-                field.inputMethod === "typed" &&
-                (field.type === "signature" || field.type === "initials")
-                  ? "1rem"
+                field.inputMethod === "typed" && isSignatureText
+                  ? showInlineValue
+                    ? "1rem"
+                    : "0.85rem"
                   : undefined,
             }}
           >

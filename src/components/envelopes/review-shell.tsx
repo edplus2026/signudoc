@@ -100,6 +100,12 @@ export function ReviewShell({
     useState<SignatureLevel>("simple");
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [signingLink, setSigningLink] = useState<{
+    redirectPath: string;
+    signerName: string;
+    url: string;
+  } | null>(null);
+  const [hasCopiedLink, setHasCopiedLink] = useState(false);
   const [sendPhase, setSendPhase] = useState<SendPhase>("idle");
   const [sendError, setSendError] = useState<string | null>(null);
   const sendTimeoutRef = useRef<number | null>(null);
@@ -123,12 +129,27 @@ export function ReviewShell({
 
   function openConfirmation() {
     setNotice(null);
+    setSigningLink(null);
+    setHasCopiedLink(false);
     setSendError(null);
     setSendPhase("idle");
     setIsConfirmationOpen(true);
   }
 
-  async function handleConfirmSend() {
+  async function handleCopySigningLink() {
+    if (!signingLink || typeof navigator === "undefined" || !navigator.clipboard) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(signingLink.url);
+      setHasCopiedLink(true);
+    } catch {
+      setHasCopiedLink(false);
+    }
+  }
+
+  async function handleConfirmSend(deliveryMode: "email" | "link" = "email") {
     if (sendPhase === "sending") {
       return;
     }
@@ -144,6 +165,7 @@ export function ReviewShell({
     try {
       const response = await fetch(`/api/envelopes/${envelopeId}/send`, {
         body: JSON.stringify({
+          deliveryMode,
           expiresInDays: deadlineDays,
           permittedUseConfirmed: true,
           reminderIntervalDays: reminderDays,
@@ -158,6 +180,7 @@ export function ReviewShell({
         error?: string;
         notifiedSignerName?: string;
         redirectPath?: string;
+        signingUrl?: string;
       } | null;
 
       if (!response.ok) {
@@ -171,8 +194,19 @@ export function ReviewShell({
       const redirectPath = payload?.redirectPath || `/envelopes/${envelopeId}`;
 
       setIsConfirmationOpen(false);
-      setNotice(buildSuccessMessage(notifiedSignerName));
       setSendPhase("idle");
+
+      if (deliveryMode === "link" && payload?.signingUrl) {
+        setSigningLink({
+          redirectPath,
+          signerName: notifiedSignerName,
+          url: payload.signingUrl,
+        });
+        setNotice(null);
+        return;
+      }
+
+      setNotice(buildSuccessMessage(notifiedSignerName));
       sendTimeoutRef.current = window.setTimeout(() => {
         window.location.assign(redirectPath);
       }, redirectDelayMs);
@@ -255,6 +289,41 @@ export function ReviewShell({
           <p className="mt-0.5 font-medium text-(--secondary)">
             Opening the envelope detail view...
           </p>
+        </section>
+      ) : null}
+
+      {signingLink ? (
+        <section
+          className="panel border border-(--success) bg-(--success-soft) p-5 sm:p-6"
+          role="status"
+        >
+          <div className="space-y-3">
+            <div>
+              <p className="text-base font-extrabold text-(--fg)">
+                Signing link ready for {signingLink.signerName}
+              </p>
+              <p className="mt-1 text-sm leading-6 text-(--secondary)">
+                Email was skipped, so this document is active now. Open the
+                signing page directly or copy the link to share it.
+              </p>
+            </div>
+            <div className="well overflow-x-auto bg-white px-3.5 py-2.5 font-mono text-xs text-(--fg) select-all">
+              {signingLink.url}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <ShellButton href={signingLink.url}>Open signing page</ShellButton>
+              <ShellButton
+                onClick={() => void handleCopySigningLink()}
+                type="button"
+                variant="secondary"
+              >
+                {hasCopiedLink ? "Copied signing link" : "Copy signing link"}
+              </ShellButton>
+              <ShellButton href={signingLink.redirectPath} variant="secondary">
+                View envelope
+              </ShellButton>
+            </div>
+          </div>
         </section>
       ) : null}
 
@@ -479,7 +548,10 @@ export function ReviewShell({
           >
             ← Back
           </ShellButton>
-          <ShellButton disabled={!canSend} onClick={openConfirmation}>
+          <ShellButton
+            disabled={!canSend || Boolean(signingLink)}
+            onClick={openConfirmation}
+          >
             Send envelope
           </ShellButton>
         </div>
@@ -492,7 +564,8 @@ export function ReviewShell({
           firstSignerName={firstSigner?.name ?? "Signer 1"}
           isSending={sendPhase === "sending"}
           onCancel={closeConfirmation}
-          onConfirm={handleConfirmSend}
+          onConfirm={() => void handleConfirmSend("email")}
+          onConfirmLink={() => void handleConfirmSend("link")}
           signatureType={
             record.signingProvider && signatureLevel !== "simple"
               ? describeSignatureLevel(
@@ -516,6 +589,7 @@ type SendConfirmationDialogProps = {
   isSending: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  onConfirmLink: () => void;
   /** Set when signers sign through the install's signing provider. */
   signatureType: string | null;
   signerCount: number;
@@ -529,6 +603,7 @@ function SendConfirmationDialog({
   isSending,
   onCancel,
   onConfirm,
+  onConfirmLink,
   signatureType,
   signerCount,
   title,
@@ -597,8 +672,23 @@ function SendConfirmationDialog({
           </label>
 
           {errorMessage ? (
-            <div className="notice notice-danger" role="alert">
+            <div className="notice notice-danger space-y-2.5" role="alert">
               <p>{errorMessage}</p>
+              <p className="text-xs leading-5 text-(--secondary)">
+                Need to sign or share right now without configuring automated
+                email? You can activate this envelope and get a direct signing
+                link instead.
+              </p>
+              <ShellButton
+                className="w-full"
+                disabled={!isPermittedUseConfirmed || isSending}
+                loading={isSending}
+                onClick={onConfirmLink}
+                type="button"
+                variant="secondary"
+              >
+                Create signing link instead (skip email)
+              </ShellButton>
             </div>
           ) : null}
 

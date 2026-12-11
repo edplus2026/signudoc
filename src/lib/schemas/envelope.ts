@@ -46,8 +46,11 @@ export const reminderIntervalDaysSchema = z
   .max(MAX_ENVELOPE_REMINDER_DAYS)
   .nullable();
 
+export const deliveryModeSchema = z.enum(["email", "link"]);
+
 /** What the sender chooses on the last step before sending. */
 export const sendEnvelopeOptionsSchema = z.object({
+  deliveryMode: deliveryModeSchema.optional(),
   expiresInDays: deadlineDaysSchema.optional(),
   reminderIntervalDays: reminderIntervalDaysSchema.optional(),
   /** Simple unless the install has a signing provider. */
@@ -74,11 +77,13 @@ export const changeDeadlineResponseSchema = z.object({
 });
 
 export const sendEnvelopeResponseSchema = z.object({
+  deliveryMode: deliveryModeSchema.optional(),
   envelopeId: idSchema,
   expiresAt: unixTimestampSchema.nullable().optional(),
   notifiedSignerName: z.string().trim().min(1).max(160),
   redirectPath: z.string().trim().min(1),
   sentAt: unixTimestampSchema,
+  signingUrl: z.string().trim().min(1).optional(),
 });
 
 export const voidEnvelopeResponseSchema = z.object({
@@ -92,12 +97,14 @@ export const copyEnvelopeResponseSchema = z.object({
 });
 
 export const manualNudgeResponseSchema = z.object({
+  deliveryMode: deliveryModeSchema.optional(),
   envelopeId: idSchema,
   nextAvailableAt: unixTimestampSchema,
   nextAvailableAtLabel: z.string().trim().min(1),
   sentAt: unixTimestampSchema,
   signerId: idSchema,
   signerName: z.string().trim().min(1).max(160),
+  signingUrl: z.string().trim().min(1).optional(),
 });
 
 export const envelopeListFiltersSchema = z.object({

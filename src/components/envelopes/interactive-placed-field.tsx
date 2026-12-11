@@ -5,8 +5,8 @@ import { useRef, type KeyboardEvent, type PointerEvent as ReactPointerEvent } fr
 import { type FieldResizeHandle } from "@/lib/utils/pdf-coords";
 
 const dragThresholdPx = 4;
-const compactFieldHeightThreshold = 0.045;
-const compactFieldWidthThreshold = 0.12;
+const compactFieldHeightThreshold = 0.03;
+const compactFieldWidthThreshold = 0.06;
 
 const resizeHandles: ReadonlyArray<{
   corner: FieldResizeHandle;
@@ -220,6 +220,9 @@ export function InteractivePlacedField({
       data-placed-field="true"
       style={{
         backgroundColor: signer.tint,
+        backgroundImage: isCheckbox
+          ? undefined
+          : "linear-gradient(rgba(255, 255, 255, 0.78), rgba(255, 255, 255, 0.78))",
         borderColor: signer.color,
         color: signer.color,
         height: `${field.height * percentMultiplier}%`,

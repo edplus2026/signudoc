@@ -6,6 +6,7 @@ import {
   ReminderMutationError,
   sendManualEnvelopeNudge,
 } from "@/lib/reminders";
+import { deliveryModeSchema } from "@/lib/schemas/envelope";
 import { logRouteError } from "@/lib/security/logging";
 import {
   applyRateLimit,
@@ -39,7 +40,7 @@ export async function POST(
   const rateLimitResponse = await applyRateLimit({
     category: "envelope_nudge",
     key: buildRateLimitKey(["envelope-nudge", session.user.id, id]),
-    limit: 5,
+    limit: 20,
     request,
     userId: session.user.id,
     windowMs: 60 * 60 * 1000,
@@ -50,11 +51,27 @@ export async function POST(
     return rateLimitResponse;
   }
 
+  const rawBody = (await request.json().catch(() => null)) as {
+    deliveryMode?: unknown;
+  } | null;
+  const parsedDeliveryMode =
+    rawBody?.deliveryMode === undefined
+      ? ({ success: true, data: "email" } as const)
+      : deliveryModeSchema.safeParse(rawBody.deliveryMode);
+
+  if (!parsedDeliveryMode.success) {
+    return NextResponse.json(
+      { error: "Invalid delivery mode." },
+      { headers: { "cache-control": "private, no-store" }, status: 400 },
+    );
+  }
+
   try {
     const result = await sendManualEnvelopeNudge(
       session.user.id,
       id,
       {
+        deliveryMode: parsedDeliveryMode.data,
         ipAddress,
         senderEmail: session.user.email,
         senderName:

@@ -68,6 +68,7 @@ type ReminderSignerRow = {
 };
 
 type ManualNudgeInput = {
+  deliveryMode?: "email" | "link";
   ipAddress?: string | null;
   senderEmail: string;
   senderName: string;
@@ -366,6 +367,9 @@ async function persistReminder(
       );
     }
 
+    const isManualLink =
+      request.kind === "manual" && request.deliveryMode === "link";
+
     if (request.kind === "automatic") {
       const obstacle = getAutomaticReminderObstacle(
         persistedEnvelope,
@@ -376,7 +380,7 @@ async function persistReminder(
       if (obstacle) {
         throw new ReminderMutationError(obstacle, 409);
       }
-    } else if (typeof persistedSigner.lastNudgedAt === "number") {
+    } else if (!isManualLink && typeof persistedSigner.lastNudgedAt === "number") {
       const nextAvailableAt = getManualNudgeAvailableAt(
         persistedSigner.lastNudgedAt,
       );
@@ -403,6 +407,9 @@ async function persistReminder(
       [dispatchedAt, envelopeId],
     );
 
+    const nextNudgedAt = isManualLink
+      ? persistedSigner.lastNudgedAt
+      : dispatchedAt;
     const signerUpdate = await tx.query(
       `
         UPDATE signers
@@ -420,7 +427,7 @@ async function persistReminder(
         issuedLink.tokenHash,
         issuedLink.exp,
         dispatchedAt,
-        dispatchedAt,
+        nextNudgedAt,
         dispatchedAt,
         persistedSigner.id,
         envelopeId,
@@ -435,6 +442,7 @@ async function persistReminder(
     }
 
     const signerMetadata = {
+      ...(isManualLink ? { deliveryMode: "link" } : {}),
       signerEmail: persistedSigner.email,
       signerId: persistedSigner.id,
       signerName: persistedSigner.name,
@@ -623,36 +631,43 @@ export async function sendManualEnvelopeNudge(
     nowUnixTimestamp = Math.floor(Date.now() / 1000),
   }: SendReminderOptions = {},
 ) {
-  // Before the reminder is saved: saving retires the signer's current link,
-  // so with no email to carry the new one the signer would be left with none.
-  let service: EmailService;
+  const deliveryMode = input.deliveryMode ?? "email";
+  let service: EmailService | null = null;
 
-  try {
-    service = emailService ?? createEmailService();
-  } catch (error) {
-    if (isEmailNotConnectedError(error)) {
-      throw new ReminderMutationError(EMAIL_NOT_CONNECTED_MESSAGE, 503);
+  if (deliveryMode === "email") {
+    // Before the reminder is saved: saving retires the signer's current link,
+    // so with no email to carry the new one the signer would be left with none.
+    try {
+      service = emailService ?? createEmailService();
+    } catch (error) {
+      if (isEmailNotConnectedError(error)) {
+        throw new ReminderMutationError(EMAIL_NOT_CONNECTED_MESSAGE, 503);
+      }
+
+      throw error;
     }
-
-    throw error;
   }
 
   const persisted = await persistReminder(
     envelopeId,
-    { ...input, kind: "manual", userId },
+    { ...input, deliveryMode, kind: "manual", userId },
     nowUnixTimestamp,
     database,
   );
 
-  await deliverReminder(persisted, "manual", database, service);
+  if (service) {
+    await deliverReminder(persisted, "manual", database, service);
+  }
 
   return manualNudgeResponseSchema.parse({
+    deliveryMode,
     envelopeId: persisted.envelopeId,
     nextAvailableAt: persisted.nextAvailableAt,
     nextAvailableAtLabel: formatReminderAvailableAt(persisted.nextAvailableAt),
     sentAt: nowUnixTimestamp,
     signerId: persisted.signerId,
     signerName: persisted.signerName,
+    ...(deliveryMode === "link" ? { signingUrl: persisted.issuedLink.url } : {}),
   });
 }
 

@@ -22,6 +22,7 @@ type EnvelopeSendRouteContext = {
 };
 
 type SendEnvelopeRequest = {
+  deliveryMode?: unknown;
   expiresInDays?: unknown;
   reminderIntervalDays?: unknown;
   signatureLevel?: unknown;
@@ -70,6 +71,7 @@ export async function POST(
   }
 
   const options = sendEnvelopeOptionsSchema.safeParse({
+    deliveryMode: body.deliveryMode ?? undefined,
     expiresInDays: body.expiresInDays ?? undefined,
     reminderIntervalDays: body.reminderIntervalDays ?? undefined,
     signatureLevel: body.signatureLevel ?? undefined,
@@ -90,6 +92,7 @@ export async function POST(
       session.user.id,
       id,
       {
+        deliveryMode: options.data.deliveryMode,
         expiresInDays: options.data.expiresInDays,
         reminderIntervalDays: options.data.reminderIntervalDays,
         signatureLevel: options.data.signatureLevel,

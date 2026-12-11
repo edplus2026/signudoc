@@ -145,6 +145,8 @@ type CreateDraftEnvelopeInput = {
 };
 
 type SendDraftEnvelopeInput = {
+  /** Whether to email Signer 1 ("email", default) or return a direct signing link ("link"). */
+  deliveryMode?: "email" | "link";
   /** How many days signers get. The default applies when left out. */
   expiresInDays?: number;
   /** Days between automatic reminders. Null or left out means none. */
@@ -2557,7 +2559,9 @@ export async function sendDraftEnvelope(
     );
   }
 
-  const emailService = createEmailServiceForSending();
+  const deliveryMode = input.deliveryMode ?? "email";
+  const emailService =
+    deliveryMode === "email" ? createEmailServiceForSending() : null;
   const storageService = createStorageService();
   const sourcePdfHead = await storageService.headObject(envelope.sourcePdfKey);
 
@@ -2728,6 +2732,7 @@ export async function sendDraftEnvelope(
             permittedUseConfirmed: true,
             permittedUseVersion: PERMITTED_USE_VERSION,
             ...(part11 ? { part11: true } : {}),
+            ...(deliveryMode === "link" ? { deliveryMode } : {}),
             ...(signingProvider
               ? {
                   signatureLevel,
@@ -2747,107 +2752,111 @@ export async function sendDraftEnvelope(
     throw error;
   }
 
-  let invitationMessageId: string | undefined;
+  if (emailService) {
+    let invitationMessageId: string | undefined;
 
-  try {
-    invitationMessageId = (
-      await emailService.send(
-        buildSigningInvitationEmail({
-          branding: await getBranding(),
-          envelopeTitle: envelope.title,
-          expiresAt,
-          senderName: input.senderName,
-          signerEmail: firstSigner.email,
-          signerName: firstSigner.name,
-          signingUrl: issuedLink.url,
-        }),
-      )
-    ).messageId;
-  } catch (error) {
-    await withTransaction(async (tx) => {
-      await tx.query(
-        `
-          UPDATE envelopes
-          SET
-            status = 'draft',
-            sent_at = NULL,
-            expires_at = NULL,
-            reminder_interval_days = NULL,
-            part11 = false,
-            signature_level = 'simple',
-            signature_provider = NULL,
-            updated_at = $1
-          WHERE id = $2
-            AND user_id = $3
-            AND status = 'sent'
-        `,
-        [envelope.updatedAt, envelopeId, userId],
-      );
+    try {
+      invitationMessageId = (
+        await emailService.send(
+          buildSigningInvitationEmail({
+            branding: await getBranding(),
+            envelopeTitle: envelope.title,
+            expiresAt,
+            senderName: input.senderName,
+            signerEmail: firstSigner.email,
+            signerName: firstSigner.name,
+            signingUrl: issuedLink.url,
+          }),
+        )
+      ).messageId;
+    } catch (error) {
+      await withTransaction(async (tx) => {
+        await tx.query(
+          `
+            UPDATE envelopes
+            SET
+              status = 'draft',
+              sent_at = NULL,
+              expires_at = NULL,
+              reminder_interval_days = NULL,
+              part11 = false,
+              signature_level = 'simple',
+              signature_provider = NULL,
+              updated_at = $1
+            WHERE id = $2
+              AND user_id = $3
+              AND status = 'sent'
+          `,
+          [envelope.updatedAt, envelopeId, userId],
+        );
 
-      await tx.query(
-        `
-          UPDATE signers
-          SET
-            status = 'pending',
-            signing_token_hash = NULL,
-            signing_token_expires_at = NULL,
-            turn_started_at = NULL,
-            last_notified_at = NULL,
-            last_nudged_at = NULL,
-            signed_at = NULL,
-            declined_at = NULL,
-            decline_reason = NULL,
-            user_id = NULL,
-            updated_at = $1
-          WHERE envelope_id = $2
-        `,
-        [envelope.updatedAt, envelopeId],
-      );
+        await tx.query(
+          `
+            UPDATE signers
+            SET
+              status = 'pending',
+              signing_token_hash = NULL,
+              signing_token_expires_at = NULL,
+              turn_started_at = NULL,
+              last_notified_at = NULL,
+              last_nudged_at = NULL,
+              signed_at = NULL,
+              declined_at = NULL,
+              decline_reason = NULL,
+              user_id = NULL,
+              updated_at = $1
+            WHERE envelope_id = $2
+          `,
+          [envelope.updatedAt, envelopeId],
+        );
 
-      await lockEnvelopeAuditChain(envelopeId, tx);
-      await tx.query(
-        `
-          DELETE FROM audit_events
-          WHERE envelope_id = $1
-            AND event = 'sent'
-            AND created_at = $2
-            AND actor_email = $3
-            -- Only while it is still the newest link of the audit chain: an
-            -- event recorded after it (say, the invitation was opened before
-            -- the send failed) chains to it, so it stays as history.
-            AND sequence = (
-              SELECT max(sequence) FROM audit_events WHERE envelope_id = $1
-            )
-        `,
-        [envelopeId, sentAuditAt, input.senderEmail],
-      );
-    }, database).catch((rollbackError) => {
-      console.error(
-        `Failed to roll back sent envelope ${envelopeId} after email delivery failure:`,
-        rollbackError,
-      );
-    });
+        await lockEnvelopeAuditChain(envelopeId, tx);
+        await tx.query(
+          `
+            DELETE FROM audit_events
+            WHERE envelope_id = $1
+              AND event = 'sent'
+              AND created_at = $2
+              AND actor_email = $3
+              -- Only while it is still the newest link of the audit chain: an
+              -- event recorded after it (say, the invitation was opened before
+              -- the send failed) chains to it, so it stays as history.
+              AND sequence = (
+                SELECT max(sequence) FROM audit_events WHERE envelope_id = $1
+              )
+          `,
+          [envelopeId, sentAuditAt, input.senderEmail],
+        );
+      }, database).catch((rollbackError) => {
+        console.error(
+          `Failed to roll back sent envelope ${envelopeId} after email delivery failure:`,
+          rollbackError,
+        );
+      });
 
-    throw error;
+      throw error;
+    }
+
+    await recordEmailSent(
+      {
+        envelopeId,
+        messageId: invitationMessageId,
+        recipient: firstSigner.email,
+        signerId: firstSigner.id,
+        template: "signing_invitation",
+      },
+      database,
+    );
   }
 
-  await recordEmailSent(
-    {
-      envelopeId,
-      messageId: invitationMessageId,
-      recipient: firstSigner.email,
-      signerId: firstSigner.id,
-      template: "signing_invitation",
-    },
-    database,
-  );
-
   return sendEnvelopeResponseSchema.parse({
+    deliveryMode,
     envelopeId,
     expiresAt,
     notifiedSignerName: firstSigner.name,
     redirectPath: `/envelopes/${envelopeId}`,
     sentAt,
+    ...(deliveryMode === "link" ? { signingUrl: issuedLink.url } : {}),
   });
 }
 
