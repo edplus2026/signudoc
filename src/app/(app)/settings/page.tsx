@@ -3,6 +3,7 @@ import { SettingsShell } from "@/components/settings/settings-shell";
 import { UpdatesPanel } from "@/components/settings/updates-panel";
 import { isAdminUser } from "@/lib/auth/admin";
 import { getAuthSession } from "@/lib/auth/server";
+import { emailNeedsAttention } from "@/lib/email-status";
 import { toOrganizationSettingsView } from "@/lib/organization-settings";
 import {
   getSettings,
@@ -20,6 +21,7 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-8">
       <SettingsShell
+        emailConfigured={!emailNeedsAttention(settings)}
         initialProfile={{
           email: session?.user.email ?? "",
           fullName: session?.user.name ?? "",

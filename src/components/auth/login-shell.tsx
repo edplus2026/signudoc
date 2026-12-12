@@ -49,6 +49,8 @@ type ForgotPasswordFormErrors = Partial<
 >;
 
 type LoginShellProps = {
+  /** False when automated email delivery (SMTP or verified Resend) is not set up yet. */
+  emailConfigured?: boolean;
   /** "on", "off", or "fallback": off, but a few addresses may still use one. */
   passwordSignIn?: "fallback" | "off" | "on";
   resetError?: string | null;
@@ -122,6 +124,7 @@ export function LoginShell(props: LoginShellProps) {
 }
 
 function LiveLoginShell({
+  emailConfigured = true,
   passwordSignIn = "on",
   resetError = null,
   resetToken = null,
@@ -317,6 +320,19 @@ function LiveLoginShell({
         },
         successMessage: null,
         values: trimmedValues,
+      }));
+      return;
+    }
+
+    if (!emailConfigured) {
+      setForgotPassword((currentForgotPassword) => ({
+        ...currentForgotPassword,
+        bannerMessage:
+          "Automated email is not set up yet, so password reset links cannot be sent automatically. An administrator must finish email setup (Gmail SMTP or Resend) first.",
+        errors: {},
+        isSubmitting: false,
+        successMessage: null,
+        values: validationResult.data,
       }));
       return;
     }
@@ -521,6 +537,7 @@ function LiveLoginShell({
       <ForgotPasswordDialog
         bannerMessage={forgotPassword.bannerMessage}
         email={forgotPassword.values.email}
+        emailConfigured={emailConfigured}
         emailError={forgotPassword.errors.email}
         isOpen={forgotPassword.isOpen}
         isSubmitting={forgotPasswordLocked}
@@ -536,6 +553,7 @@ function LiveLoginShell({
 type ForgotPasswordDialogProps = {
   bannerMessage: string | null;
   email: string;
+  emailConfigured: boolean;
   emailError?: string;
   isOpen: boolean;
   isSubmitting: boolean;
@@ -548,6 +566,7 @@ type ForgotPasswordDialogProps = {
 function ForgotPasswordDialog({
   bannerMessage,
   email,
+  emailConfigured,
   emailError,
   isOpen,
   isSubmitting,
@@ -556,6 +575,12 @@ function ForgotPasswordDialog({
   onSubmit,
   successMessage,
 }: ForgotPasswordDialogProps) {
+  const effectiveBannerMessage =
+    bannerMessage ??
+    (!emailConfigured
+      ? "Automated email is not set up yet, so password reset links cannot be sent automatically. An administrator must finish email setup (Gmail SMTP or Resend) first."
+      : null);
+
   return (
     <Dialog
       open={isOpen}
@@ -575,9 +600,9 @@ function ForgotPasswordDialog({
             </DialogDescription>
           </DialogHeader>
 
-          {bannerMessage ? (
+          {effectiveBannerMessage ? (
             <p className="notice notice-danger" role="alert">
-              {bannerMessage}
+              {effectiveBannerMessage}
             </p>
           ) : null}
 
@@ -611,7 +636,7 @@ function ForgotPasswordDialog({
                 Cancel
               </ShellButton>
               <ShellButton
-                disabled={isSubmitting}
+                disabled={isSubmitting || !emailConfigured}
                 loading={isSubmitting}
                 type="submit"
               >

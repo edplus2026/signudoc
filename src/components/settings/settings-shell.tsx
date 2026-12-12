@@ -19,8 +19,11 @@ import { Input } from "@/components/ui/input";
 
 const CLOSURE_CONFIRMATION_PHRASE = "close my account";
 const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
+const EMAIL_NOT_CONFIGURED_RESET_MESSAGE =
+  "Automated email is not set up yet, so password reset links cannot be sent. Finish email setup below first.";
 
 type SettingsShellProps = {
+  emailConfigured?: boolean;
   initialProfile?: ProfileValues;
   twoFactor?: { enabled: boolean; required: boolean };
 };
@@ -162,6 +165,7 @@ function isNoOpEmailChangeMessage(message: string) {
 }
 
 export function SettingsShell({
+  emailConfigured = true,
   initialProfile = defaultProfileValues,
   twoFactor = { enabled: false, required: false },
 }: SettingsShellProps) {
@@ -430,6 +434,14 @@ export function SettingsShell({
 
   async function handleResetPasswordLink() {
     if (isBusy) {
+      return;
+    }
+
+    if (!emailConfigured) {
+      setFeedback({
+        message: EMAIL_NOT_CONFIGURED_RESET_MESSAGE,
+        tone: "error",
+      });
       return;
     }
 

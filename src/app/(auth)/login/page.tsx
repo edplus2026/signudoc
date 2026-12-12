@@ -1,6 +1,8 @@
 import { LoginShell } from "@/components/auth/login-shell";
 import { redirectIfSignedIn } from "@/lib/auth/server";
 import { readPasswordSignInPolicy, readSsoConfig } from "@/lib/auth/sso";
+import { emailNeedsAttention } from "@/lib/email-status";
+import { getSettings, resolveSettings } from "@/lib/settings";
 
 type LoginPageProps = {
   searchParams?: Promise<{
@@ -21,9 +23,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const error = resolvedSearchParams?.error ?? null;
   const sso = readSsoConfig();
   const passwordPolicy = readPasswordSignInPolicy();
+  let emailConfigured = true;
+  try {
+    emailConfigured = !emailNeedsAttention(await getSettings());
+  } catch {
+    emailConfigured = !emailNeedsAttention(resolveSettings(null));
+  }
 
   return (
     <LoginShell
+      emailConfigured={emailConfigured}
       passwordSignIn={
         passwordPolicy.enabled
           ? "on"
