@@ -6,7 +6,11 @@ import {
   getAddressDomain,
   isResendTestSender,
 } from "./services/email-addresses.ts";
-import { resolveEmailDriver } from "./services/email.ts";
+import {
+  hasSmtpCredentials,
+  resolveEmailDriver,
+  resolveSmtpConfig,
+} from "./services/email.ts";
 import {
   getSettings,
   markEmailReady,
@@ -63,6 +67,7 @@ export type EmailStatus =
       senderAddress: string;
     }
   | { state: "ready"; domain: string; senderAddress: string }
+  | { state: "smtp"; host: string; senderAddress: string }
   | { state: "error"; message: string; senderAddress: string };
 
 /** The parts of the Resend SDK used here. Replaced by a fake in tests. */
@@ -389,6 +394,55 @@ async function inspectEmail({
     };
   }
 
+  if (!domainsClient && resolveEmailDriver(env) === "smtp") {
+    const resolvedSettings = settings ?? (await getSettings(env));
+    const markReady =
+      recordReady ??
+      ((ready: boolean) => defaultRecordReady(ready, resolvedSettings));
+    const smtpConfig = resolveSmtpConfig(env);
+
+    if (!smtpConfig) {
+      await markReady(false);
+
+      return {
+        client: null,
+        domainId: null,
+        markReady,
+        status: {
+          onVercel: readEnv(env, "VERCEL") === "1",
+          state: "missing_key",
+        },
+      };
+    }
+
+    const senderAddress = extractEmailAddress(
+      buildEmailAddresses(
+        {
+          ...resolvedSettings,
+          senderAddress:
+            readEnv(env, "SMTP_FROM") ??
+            (smtpConfig.host.toLowerCase() === "smtp.gmail.com"
+              ? smtpConfig.fromAddress
+              : (resolvedSettings.senderAddress ?? smtpConfig.fromAddress)),
+        },
+        smtpConfig.fromAddress,
+      ).senderAddress,
+    );
+
+    await markReady(true);
+
+    return {
+      client: null,
+      domainId: null,
+      markReady,
+      status: {
+        host: smtpConfig.host,
+        senderAddress,
+        state: "smtp",
+      },
+    };
+  }
+
   const client = domainsClient ?? createDomainsClient(env);
 
   if (!client) {
@@ -557,7 +611,13 @@ export function emailNeedsAttention(
   env: EnvSource = process.env,
 ): boolean {
   try {
-    if (resolveEmailDriver(env) === "capture") {
+    const driver = resolveEmailDriver(env);
+
+    if (driver === "capture") {
+      return false;
+    }
+
+    if (driver === "smtp" && hasSmtpCredentials(env)) {
       return false;
     }
   } catch {

@@ -3,9 +3,13 @@ import { test } from "node:test";
 
 import type { Resend } from "resend";
 
+import { resolveSettings } from "../settings.ts";
 import {
   createEmailService,
   createLazyEmailService,
+  resolveEmailAddresses,
+  resolveEmailDriver,
+  resolveSmtpConfig,
   type EmailService,
 } from "./email.ts";
 
@@ -160,4 +164,67 @@ test("a lazy email service with no provider fails the send, not its creation (is
   const service = createLazyEmailService(() => createEmailService({ env: {} }));
 
   await assert.rejects(service.send(MESSAGE), /RESEND_API_KEY/);
+});
+
+test("Gmail SMTP credentials auto-select the smtp driver and strip app-password spaces", async () => {
+  const env = {
+    SMTP_PASS: "abcd efgh ijkl mnop",
+    SMTP_USER: "edplusnpass@gmail.com",
+  };
+
+  assert.equal(resolveEmailDriver(env), "smtp");
+  assert.deepEqual(resolveSmtpConfig(env), {
+    fromAddress: "edplusnpass@gmail.com",
+    host: "smtp.gmail.com",
+    pass: "abcdefghijklmnop",
+    port: 465,
+    secure: true,
+    user: "edplusnpass@gmail.com",
+  });
+
+  const addresses = await resolveEmailAddresses(
+    env,
+    resolveSettings(null, env),
+  );
+
+  assert.equal(addresses.senderAddress, "SignuDoc <edplusnpass@gmail.com>");
+});
+
+test("SMTP email service delivers single and batch messages with attachments", async () => {
+  const sent: Array<Record<string, unknown>> = [];
+  const service = createEmailService({
+    env: {
+      SMTP_PASS: "abcdefghijklmnop",
+      SMTP_USER: "edplusnpass@gmail.com",
+    },
+    resolveAddresses: async () => ({
+      senderAddress: "edplus <edplusnpass@gmail.com>",
+      supportAddress: "edplusnpass@gmail.com",
+    }),
+    smtpTransporter: {
+      async sendMail(mailOptions: Record<string, unknown>) {
+        sent.push(mailOptions);
+        return { messageId: `<smtp-${sent.length}@gmail.com>` };
+      },
+    } as never,
+  });
+
+  const single = await service.send({
+    ...MESSAGE,
+    attachments: [
+      {
+        content: new Uint8Array([37, 80, 68, 70]),
+        contentType: "application/pdf",
+        filename: "signed.pdf",
+      },
+    ],
+  });
+  const batch = await service.sendBatch([MESSAGE]);
+
+  assert.equal(single.messageId, "<smtp-1@gmail.com>");
+  assert.equal(batch[0]?.messageId, "<smtp-2@gmail.com>");
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0]?.from, "edplus <edplusnpass@gmail.com>");
+  assert.equal(sent[0]?.replyTo, "edplusnpass@gmail.com");
+  assert.equal((sent[0]?.attachments as unknown[])?.length, 1);
 });

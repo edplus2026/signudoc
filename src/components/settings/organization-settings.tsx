@@ -643,11 +643,20 @@ function describeEmailStatus(status: EmailStatus): {
         ready: true,
         title: "Emails are being captured, not sent",
       };
+    case "smtp":
+      return {
+        lines: [
+          `Automated emails are active via ${status.host} (${status.senderAddress}).`,
+        ],
+        ready: true,
+        title: "Automated email is active (Gmail / SMTP)",
+      };
     case "missing_key":
       return status.onVercel
         ? {
             lines: [
-              "This site has no Resend API key, so it cannot send anything: no sign-up confirmations and no signing invitations.",
+              "This site has no Resend API key or Gmail/SMTP credentials yet, so it cannot send automated emails.",
+              "Free option with no domain: add SMTP_USER (your Gmail address) and SMTP_PASS (a Google App Password) in Vercel Environment Variables and redeploy.",
             ],
             ready: false,
             steps: [

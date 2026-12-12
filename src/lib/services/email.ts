@@ -2,11 +2,12 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import nodemailer, { type Transporter } from "nodemailer";
 import { Resend } from "resend";
 
-import { getSettings } from "../settings.ts";
+import { getSettings, type ResolvedSettings } from "../settings.ts";
 import { type EmailTemplateKind } from "../types/domain.ts";
-import { getEnv, isLocalDeployment, type EnvSource } from "../utils/env.ts";
+import { getEnv, isLocalDeployment, readEnv, type EnvSource } from "../utils/env.ts";
 import { buildEmailAddresses, type EmailAddresses } from "./email-addresses.ts";
 import {
   assertServiceConfig,
@@ -20,8 +21,59 @@ const EMAIL_ENV_KEYS = ["RESEND_API_KEY"] as const;
 
 const DEFAULT_CAPTURE_DIR = ".data/outbox";
 const DEFAULT_CAPTURE_SENDER_ADDRESS = "dev@signudoc.localhost";
+const GMAIL_APP_PASSWORD_PATTERN = /^[a-z]{4}(?:\s+[a-z]{4}){3}$/i;
 
-export type EmailDriver = "capture" | "resend";
+export type EmailDriver = "capture" | "resend" | "smtp";
+
+export type SmtpConfig = {
+  fromAddress: string;
+  host: string;
+  pass: string;
+  port: number;
+  secure: boolean;
+  user: string;
+};
+
+export function resolveSmtpConfig(
+  env: EnvSource = process.env,
+): SmtpConfig | null {
+  const user = readEnv(env, "SMTP_USER");
+  const rawPass = readEnv(env, "SMTP_PASS");
+  const explicitHost = readEnv(env, "SMTP_HOST");
+  const normalizedUser = user?.toLowerCase() ?? "";
+  const isGmailUser =
+    normalizedUser.endsWith("@gmail.com") ||
+    normalizedUser.endsWith("@googlemail.com");
+  const host = explicitHost ?? (isGmailUser ? "smtp.gmail.com" : undefined);
+
+  if (!user || !rawPass || !host) {
+    return null;
+  }
+
+  const parsedPort = Number(readEnv(env, "SMTP_PORT") ?? "465");
+  const port =
+    Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535
+      ? parsedPort
+      : 465;
+  const pass =
+    host.toLowerCase() === "smtp.gmail.com" &&
+    GMAIL_APP_PASSWORD_PATTERN.test(rawPass)
+      ? rawPass.replace(/\s+/g, "")
+      : rawPass;
+
+  return {
+    fromAddress: readEnv(env, "SMTP_FROM") ?? user,
+    host,
+    pass,
+    port,
+    secure: port === 465,
+    user,
+  };
+}
+
+export function hasSmtpCredentials(env: EnvSource = process.env): boolean {
+  return resolveSmtpConfig(env) !== null;
+}
 
 export type EmailAttachment = {
   content: Uint8Array;
@@ -66,11 +118,14 @@ export type EmailSendOptions = {
   idempotencyKey?: string;
 };
 
+type SmtpTransporter = Pick<Transporter, "sendMail">;
+
 type CreateEmailServiceOptions = {
   env?: EnvSource;
   /** Replaced in tests, where there is no database to read settings from. */
   resolveAddresses?: () => Promise<EmailAddresses>;
   resendClient?: Resend;
+  smtpTransporter?: SmtpTransporter;
   /** Replaced in tests, so that they do not really wait. */
   wait?: (milliseconds: number) => Promise<void>;
 };
@@ -189,15 +244,23 @@ export function resolveEmailDriver(env: EnvSource = process.env): EmailDriver {
   const configuredDriver = env.EMAIL_DRIVER?.trim().toLowerCase();
 
   if (!configuredDriver) {
+    if (!readEnv(env, "RESEND_API_KEY") && hasSmtpCredentials(env)) {
+      return "smtp";
+    }
+
     return "resend";
   }
 
-  if (configuredDriver === "capture" || configuredDriver === "resend") {
+  if (
+    configuredDriver === "capture" ||
+    configuredDriver === "resend" ||
+    configuredDriver === "smtp"
+  ) {
     return configuredDriver;
   }
 
   throw new Error(
-    `Unknown EMAIL_DRIVER "${configuredDriver}". Use "resend" or "capture".`,
+    `Unknown EMAIL_DRIVER "${configuredDriver}". Use "resend", "smtp", or "capture".`,
   );
 }
 
@@ -291,12 +354,32 @@ function createCaptureEmailService(
 /** The addresses this install sends from, as configured right now. */
 export async function resolveEmailAddresses(
   env: EnvSource = process.env,
+  resolvedSettings?: ResolvedSettings,
 ): Promise<EmailAddresses> {
-  const settings = await getSettings(env);
+  const settings = resolvedSettings ?? (await getSettings(env));
+  const driver = resolveEmailDriver(env);
 
-  return resolveEmailDriver(env) === "capture"
-    ? buildEmailAddresses(settings, DEFAULT_CAPTURE_SENDER_ADDRESS)
-    : buildEmailAddresses(settings);
+  if (driver === "capture") {
+    return buildEmailAddresses(settings, DEFAULT_CAPTURE_SENDER_ADDRESS);
+  }
+
+  if (driver === "smtp") {
+    const smtpConfig = resolveSmtpConfig(env);
+
+    return buildEmailAddresses(
+      {
+        ...settings,
+        senderAddress:
+          readEnv(env, "SMTP_FROM") ??
+          (smtpConfig?.host.toLowerCase() === "smtp.gmail.com"
+            ? smtpConfig.fromAddress
+            : (settings.senderAddress ?? smtpConfig?.fromAddress ?? null)),
+      },
+      smtpConfig?.fromAddress ?? DEFAULT_CAPTURE_SENDER_ADDRESS,
+    );
+  }
+
+  return buildEmailAddresses(settings);
 }
 
 /** What a sender is told when an action needs email and none is connected. */
@@ -334,14 +417,101 @@ export function createLazyEmailService(
   };
 }
 
+function createSmtpEmailService(
+  env: EnvSource,
+  resolveAddresses: () => Promise<EmailAddresses>,
+  providedTransporter?: SmtpTransporter,
+): EmailService {
+  const smtpConfig = resolveSmtpConfig(env);
+
+  if (!providedTransporter && !smtpConfig) {
+    assertServiceConfig(
+      "email",
+      readEnv(env, "SMTP_HOST") ||
+        readEnv(env, "SMTP_USER")?.toLowerCase().endsWith("@gmail.com") ||
+        readEnv(env, "SMTP_USER")?.toLowerCase().endsWith("@googlemail.com")
+        ? ["SMTP_USER", "SMTP_PASS"]
+        : ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"],
+      env,
+    );
+  }
+
+  const transporter =
+    providedTransporter ??
+    nodemailer.createTransport({
+      auth: {
+        pass: smtpConfig!.pass,
+        user: smtpConfig!.user,
+      },
+      host: smtpConfig!.host,
+      port: smtpConfig!.port,
+      secure: smtpConfig!.secure,
+    });
+
+  async function sendOne(
+    message: TransactionalEmailMessage,
+  ): Promise<EmailDeliveryResult> {
+    const config = await resolveAddresses();
+    const info = await transporter.sendMail({
+      ...(message.attachments?.length
+        ? {
+            attachments: message.attachments.map((attachment) => ({
+              content: Buffer.from(attachment.content),
+              contentType: attachment.contentType,
+              filename: attachment.filename,
+            })),
+          }
+        : {}),
+      from: config.senderAddress,
+      html: message.htmlBody,
+      replyTo: message.replyTo ?? config.supportAddress ?? undefined,
+      subject: message.subject,
+      text: message.textBody,
+      to: message.to,
+    });
+
+    return {
+      accepted: [message.to],
+      messageId:
+        typeof info?.messageId === "string" ? info.messageId : undefined,
+      rejected: [],
+    };
+  }
+
+  return {
+    send: (message) => sendOne(message),
+    async sendBatch(messages) {
+      const results: EmailDeliveryResult[] = [];
+
+      for (const message of messages) {
+        results.push(await sendOne(message));
+      }
+
+      return results;
+    },
+  };
+}
+
 export function createEmailService({
   env = process.env,
   resolveAddresses = () => resolveEmailAddresses(env),
   resendClient,
+  smtpTransporter,
   wait = waitFor,
 }: CreateEmailServiceOptions = {}): EmailService {
-  if (!resendClient && resolveEmailDriver(env) === "capture") {
+  const driver =
+    smtpTransporter
+      ? "smtp"
+      : resendClient
+        ? "resend"
+        : resolveEmailDriver(env);
+
+  if (driver === "capture") {
     return createCaptureEmailService(env, resolveAddresses);
+  }
+
+  if (driver === "smtp") {
+    return createSmtpEmailService(env, resolveAddresses, smtpTransporter);
   }
 
   if (!resendClient) {

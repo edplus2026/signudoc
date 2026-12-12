@@ -148,6 +148,37 @@ test("the capture driver is reported as such without asking anyone", async () =>
   });
 });
 
+test("configured Gmail SMTP marks email ready without Resend", async () => {
+  const smtpEnv = {
+    SMTP_PASS: "abcd efgh ijkl mnop",
+    SMTP_USER: "edplusnpass@gmail.com",
+  };
+  const readyMarks: boolean[] = [];
+
+  assert.deepEqual(
+    await getEmailStatus({
+      env: smtpEnv,
+      recordReady: async (ready) => {
+        readyMarks.push(ready);
+      },
+      settings: resolveSettings({ ...stored, senderAddress: null }, smtpEnv),
+    }),
+    {
+      host: "smtp.gmail.com",
+      senderAddress: "edplusnpass@gmail.com",
+      state: "smtp",
+    },
+  );
+  assert.deepEqual(readyMarks, [true]);
+  assert.equal(
+    emailNeedsAttention(
+      resolveSettings({ ...stored, emailReadyAt: null }, smtpEnv),
+      smtpEnv,
+    ),
+    false,
+  );
+});
+
 test("no Resend key means email is not connected", async () => {
   assert.deepEqual(await getEmailStatus({ env: {}, settings }), {
     onVercel: false,

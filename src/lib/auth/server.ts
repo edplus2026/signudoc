@@ -12,6 +12,7 @@ import { type Branding } from "../branding.ts";
 import { getDb } from "../db/connection.ts";
 import {
   createEmailService,
+  hasSmtpCredentials,
   resolveEmailDriver,
   type EmailService,
   type TransactionalEmailMessage,
@@ -293,7 +294,9 @@ export function createAppAuth({
   const sso = readSsoConfig(env);
   const passwordPolicy = readPasswordSignInPolicy(env);
   const requireEmailVerification = Boolean(
-    env.RESEND_API_KEY?.trim() || resolveEmailDriver(env) === "capture",
+    env.RESEND_API_KEY?.trim() ||
+      (resolveEmailDriver(env) === "smtp" && hasSmtpCredentials(env)) ||
+      resolveEmailDriver(env) === "capture",
   );
   const plugins = [
     // Single sign-on with the organization's identity provider (sso.ts).
