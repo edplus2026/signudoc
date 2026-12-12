@@ -244,7 +244,7 @@ export function resolveEmailDriver(env: EnvSource = process.env): EmailDriver {
   const configuredDriver = env.EMAIL_DRIVER?.trim().toLowerCase();
 
   if (!configuredDriver) {
-    if (!readEnv(env, "RESEND_API_KEY") && hasSmtpCredentials(env)) {
+    if (hasSmtpCredentials(env)) {
       return "smtp";
     }
 

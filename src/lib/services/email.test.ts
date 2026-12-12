@@ -188,6 +188,18 @@ test("Gmail SMTP credentials auto-select the smtp driver and strip app-password 
   );
 
   assert.equal(addresses.senderAddress, "SignuDoc <edplusnpass@gmail.com>");
+  assert.equal(
+    resolveEmailDriver({ ...env, RESEND_API_KEY: "re_stale_key" }),
+    "smtp",
+  );
+  assert.equal(
+    resolveEmailDriver({
+      ...env,
+      EMAIL_DRIVER: "resend",
+      RESEND_API_KEY: "re_explicit_key",
+    }),
+    "resend",
+  );
 });
 
 test("SMTP email service delivers single and batch messages with attachments", async () => {

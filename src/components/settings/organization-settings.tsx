@@ -655,29 +655,29 @@ function describeEmailStatus(status: EmailStatus): {
       return status.onVercel
         ? {
             lines: [
-              "This site has no Resend API key or Gmail/SMTP credentials yet, so it cannot send automated emails.",
-              "Free option with no domain: add SMTP_USER (your Gmail address) and SMTP_PASS (a Google App Password) in Vercel Environment Variables and redeploy.",
+              "Typing an email in Settings above is not enough by itself—Vercel also needs your email provider credentials so this site can actually log in and send mail.",
+              "Free option with Gmail (no domain required): add SMTP_USER and SMTP_PASS in Vercel Environment Variables, then Redeploy.",
             ],
             ready: false,
             steps: [
               {
+                text: "In Google Account Security for your Gmail address, enable 2-Step Verification and generate a 16-letter App Password.",
+              },
+              {
+                text: "In Vercel → Project → Settings → Environment Variables, add SMTP_USER (your Gmail address, e.g. edplusnpass@gmail.com) and SMTP_PASS (that 16-letter App Password) for Production and Preview.",
+              },
+              {
+                text: "Open Deployments in Vercel, open the ••• menu on the latest Production deployment, and click Redeploy (new environment variables only apply after a Redeploy).",
+              },
+              {
                 link: {
                   href: RESEND_MARKETPLACE_URL,
-                  label: "Resend on the Vercel Marketplace",
+                  label: "Or connect Resend (requires your own domain)",
                 },
-                text: "Open Resend on the Vercel Marketplace. Choose Install (or Connect Project if your team already has Resend) and connect it to this project.",
-              },
-              {
-                text: "In this project on Vercel, open Settings, then Environment Variables, and check that RESEND_API_KEY is listed for Production.",
-              },
-              {
-                text: "Open Deployments, open the ••• menu on the latest Production deployment and choose Redeploy. Environment variables only reach deployments made after they were added, so a site deployed before Resend was connected still has no key until it is redeployed.",
-              },
-              {
-                text: "When the new deployment is ready, reload this page.",
+                text: "Prefer Resend instead? Connect Resend on the Vercel Marketplace (requires a custom domain you own for DNS verification) and Redeploy.",
               },
             ],
-            title: "Email is not connected",
+            title: "Email server credentials missing in Vercel",
           }
         : {
             lines: [
@@ -703,7 +703,7 @@ function describeEmailStatus(status: EmailStatus): {
       return {
         lines: [
           `Emails are going out from Resend's shared test address (${status.senderAddress}). Resend only delivers those to the owner of the Resend account, so signers and new users will not receive anything yet.`,
-          'Enter an address at your own domain in "Send email from" above and save. The DNS records to add will appear here.',
+          'If you have your own domain, enter an address at that domain in "Send email from" above and save. To send for free from Gmail without a domain, set SMTP_USER and SMTP_PASS (Google App Password) in Vercel Environment Variables and redeploy.',
         ],
         ready: false,
         title: "Email only reaches you so far",
@@ -711,7 +711,8 @@ function describeEmailStatus(status: EmailStatus): {
     case "domain_missing":
       return {
         lines: [
-          `${status.domain} has not been added to your Resend account yet. Set it up here to get the DNS records that prove you own it.`,
+          `${status.domain} has not been added to your Resend account yet.`,
+          "If you own this domain, click Set up domain to get DNS records. If you are using a public address like gmail.com without your own domain, add SMTP_USER and SMTP_PASS (Google App Password) in Vercel Environment Variables and redeploy instead.",
         ],
         ready: false,
         title: `${status.domain} needs to be set up`,
