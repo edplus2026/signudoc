@@ -31,20 +31,21 @@ export async function sendFreshDownloadLinks(
         "",
         `Here are new download links for "${envelope.title}" in ${branding.productName}. They work for ${String(TTL_DAYS)} days.`,
         "",
-        ...(signedUrl ? [`Signed PDF: ${signedUrl}`] : []),
-        `Certificate: ${evidenceUrl}`,
+        ...(signedUrl
+          ? [`Signed PDF: ${signedUrl}`]
+          : [`Certificate: ${evidenceUrl}`]),
         "",
-        "Download and keep the files: they are your copy of the record.",
+        "Download and keep the file: it is your copy of the record.",
       ].join("\n");
       const htmlBody = [
         `<p>Hi ${escapeHtml(signer.name)},</p>`,
-        `<p>Here are new download links for &ldquo;${escapeHtml(envelope.title)}&rdquo; in ${escapeHtml(branding.productName)}. They work for ${String(TTL_DAYS)} days.</p>`,
+        `<p>Here ${signedUrl ? "is a new download link" : "are new download links"} for &ldquo;${escapeHtml(envelope.title)}&rdquo; in ${escapeHtml(branding.productName)}. ${signedUrl ? "It works" : "They work"} for ${String(TTL_DAYS)} days.</p>`,
         "<p>",
         signedUrl
-          ? `<a href="${escapeHtml(signedUrl)}">Download signed PDF</a><br />`
-          : "",
-        `<a href="${escapeHtml(evidenceUrl)}">Download certificate</a></p>`,
-        "<p>Download and keep the files: they are your copy of the record.</p>",
+          ? `<a href="${escapeHtml(signedUrl)}">Download signed PDF</a>`
+          : `<a href="${escapeHtml(evidenceUrl)}">Download certificate</a>`,
+        "</p>",
+        "<p>Download and keep the file: it is your copy of the record.</p>",
       ].join("");
       const body = withUserEmailLegalFooter({ htmlBody, textBody }, branding);
       const delivery = await emailService.send({

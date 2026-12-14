@@ -8,6 +8,7 @@ import type { FieldRecord } from "../schemas/field.ts";
 import type { SignerRecord } from "../schemas/signer.ts";
 import {
   describeAuditActor,
+  finalizeEnvelope,
   findTypedValueTooLongForField,
   renderEnvelopeCertificatePdf,
   renderFinalizedEnvelopePdf,
@@ -1004,4 +1005,53 @@ test("declined and voided certificates keep same-second events in recorded order
       text,
     );
   }
+});
+
+test("finalizeEnvelope combines the signed pages and completion certificate into one PDF", async () => {
+  const fixture = await makeFixture();
+  const stored = new Map<string, Uint8Array>();
+  const storageService = {
+    async deleteObject(key: string) {
+      stored.delete(key);
+    },
+    async getObject(key: string) {
+      if (key === fixture.envelope.sourcePdfKey) {
+        return fixture.storageService.getObject(key);
+      }
+
+      const body = stored.get(key);
+
+      if (!body) {
+        throw new Error(`Missing object ${key}`);
+      }
+
+      return { body, contentLength: body.byteLength, contentType: "application/pdf" };
+    },
+    async putObject({ body, key }: { body: Uint8Array; key: string }) {
+      stored.set(key, body);
+      return { contentLength: body.byteLength, contentType: "application/pdf", key };
+    },
+  } as unknown as StorageService;
+
+  const artifacts = await finalizeEnvelope(
+    {
+      auditEvents: fixture.auditEvents,
+      copyRecipients: [{ email: "cc@example.com", name: "Copy Recipient" }],
+      envelope: { ...fixture.envelope, completedAt: null, status: "sent" },
+      fields: fixture.fields,
+      pages: [],
+      signers: fixture.signers,
+      sourcePdf: { bucketName: "local", key: fixture.envelope.sourcePdfKey },
+    },
+    { seal: saveUnsealed, storageService },
+  );
+
+  const combined = await PDFDocument.load(artifacts.signedPdf.body);
+  assert.ok(combined.getPageCount() >= 2, "Expected original page plus appended certificate page(s)");
+
+  const text = (await extractText(artifacts.signedPdf.body)).replace(/\s+/g, " ");
+  assert.ok(text.includes(SIGNER_NAME), "Signed PDF should include stamped signer signature");
+  assert.ok(text.includes("SignuDoc Certificate of Completion"), "Signed PDF should include completion certificate heading");
+  assert.ok(text.includes("Audit trail fingerprint (SHA-256):"), "Signed PDF should include audit fingerprint");
+  assert.ok(text.includes("Copy Recipient"), "Signed PDF should include copy recipients");
 });

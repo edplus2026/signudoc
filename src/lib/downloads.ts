@@ -603,6 +603,7 @@ async function buildSignedPdfDownload(
         completedAt: envelope.completedAt,
         envelope,
         fields,
+        includeAuditTrail: true,
         pages,
         signers,
         sourcePdfKey: envelope.sourcePdfKey,

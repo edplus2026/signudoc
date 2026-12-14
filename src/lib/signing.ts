@@ -367,7 +367,7 @@ function buildCompletionSenderEmail(input: {
     `Hi ${input.senderName},`,
     "",
     `"${input.envelopeTitle}" has been fully signed in ${input.branding.productName}.`,
-    "The final signed PDF and certificate are ready in your dashboard.",
+    "The final signed PDF (with its certificate included) is ready in your dashboard.",
     "",
     "Review the completed envelope:",
     completedUrl,
@@ -375,7 +375,7 @@ function buildCompletionSenderEmail(input: {
   const htmlBody = [
     `<p>Hi ${escapeHtml(input.senderName)},</p>`,
     `<p>&ldquo;${escapeHtml(input.envelopeTitle)}&rdquo; has been fully signed in ${escapeHtml(input.branding.productName)}.</p>`,
-    "<p>The final signed PDF and certificate are ready in your dashboard.</p>",
+    "<p>The final signed PDF (with its certificate included) is ready in your dashboard.</p>",
     `<p><a href="${escapeHtml(completedUrl)}">Review the completed envelope</a></p>`,
   ].join("");
   const legalFooter = withUserEmailLegalFooter(
@@ -452,11 +452,13 @@ function buildCompletionSignerEmail(input: {
   evidenceDownloadUrl: string;
   envelopeId: string;
   envelopeTitle: string;
+  includesCertificate?: boolean;
   senderName: string;
   signerEmail: string;
   signerName: string;
   signedDownloadUrl: string;
 }) {
+  const singleCombinedPdf = input.includesCertificate !== false;
   const subject = `"${input.envelopeTitle}" is fully signed`;
   const textBody = [
     `Hi ${input.signerName},`,
@@ -466,12 +468,20 @@ function buildCompletionSignerEmail(input: {
       ? [`${input.senderName} asked for you to receive a copy.`]
       : []),
     input.attached
-      ? "The completed document and its certificate are attached. Keep them: they are your copy of the agreement."
-      : "The completed document and its certificate are ready.",
+      ? singleCombinedPdf
+        ? "The completed signed document and certificate are combined in the attached PDF. Keep it: they are your copy of the agreement."
+        : "The completed document and its certificate are attached. Keep them: they are your copy of the agreement."
+      : singleCombinedPdf
+        ? "The completed signed document and certificate are ready in one PDF."
+        : "The completed document and its certificate are ready.",
     "",
-    `Download links (available for ${RECIPIENT_DOWNLOAD_LINK_TTL_DAYS} days; an expired link offers to send a new one):`,
-    `Signed PDF: ${input.signedDownloadUrl}`,
-    `Redacted certificate: ${input.evidenceDownloadUrl}`,
+    `Download ${singleCombinedPdf ? "link" : "links"} (available for ${RECIPIENT_DOWNLOAD_LINK_TTL_DAYS} days; an expired link offers to send a new one):`,
+    ...(singleCombinedPdf
+      ? [`Download signed PDF: ${input.signedDownloadUrl}`]
+      : [
+          `Signed PDF: ${input.signedDownloadUrl}`,
+          `Redacted certificate: ${input.evidenceDownloadUrl}`,
+        ]),
   ].join("\n");
   const htmlBody = [
     `<p>Hi ${escapeHtml(input.signerName)},</p>`,
@@ -480,10 +490,16 @@ function buildCompletionSignerEmail(input: {
       ? `<p>${escapeHtml(input.senderName)} asked for you to receive a copy.</p>`
       : "",
     input.attached
-      ? "<p>The completed document and its certificate are attached. Keep them: they are your copy of the agreement.</p>"
-      : "<p>The completed document and its certificate are ready.</p>",
-    `<p>Download links are available for ${RECIPIENT_DOWNLOAD_LINK_TTL_DAYS} days. An expired link offers to send a new one.</p>`,
-    `<p><a href="${escapeHtml(input.signedDownloadUrl)}">Download signed PDF</a><br /><a href="${escapeHtml(input.evidenceDownloadUrl)}">Download redacted certificate</a></p>`,
+      ? singleCombinedPdf
+        ? "<p>The completed signed document and certificate are combined in the attached PDF. Keep it: they are your copy of the agreement.</p>"
+        : "<p>The completed document and its certificate are attached. Keep them: they are your copy of the agreement.</p>"
+      : singleCombinedPdf
+        ? "<p>The completed signed document and certificate are ready in one PDF.</p>"
+        : "<p>The completed document and its certificate are ready.</p>",
+    `<p>${singleCombinedPdf ? "Download link is" : "Download links are"} available for ${RECIPIENT_DOWNLOAD_LINK_TTL_DAYS} days. An expired link offers to send a new one.</p>`,
+    singleCombinedPdf
+      ? `<p><a href="${escapeHtml(input.signedDownloadUrl)}">Download signed PDF</a></p>`
+      : `<p><a href="${escapeHtml(input.signedDownloadUrl)}">Download signed PDF</a><br /><a href="${escapeHtml(input.evidenceDownloadUrl)}">Download redacted certificate</a></p>`,
   ].join("");
   const legalFooter = withUserEmailLegalFooter(
     {
@@ -1141,9 +1157,11 @@ async function sendCompletionEmails(input: {
   emailService: EmailService;
   envelopeId: string;
   envelopeTitle: string;
+  includesCertificate?: boolean;
   sender: SenderRow;
   signers: Array<ReturnType<typeof signerRecordSchema.parse>>;
 }) {
+  const singleCombinedPdf = input.includesCertificate !== false;
   const fileNameStem =
     sanitizeFileNameSegment(input.envelopeTitle) ||
     `envelope-${input.envelopeId}`;
@@ -1153,11 +1171,15 @@ async function sendCompletionEmails(input: {
       contentType: "application/pdf",
       filename: `${fileNameStem} - signed.pdf`,
     },
-    {
-      content: input.attachments.recipientCertificate,
-      contentType: "application/pdf",
-      filename: `${fileNameStem} - certificate.pdf`,
-    },
+    ...(singleCombinedPdf
+      ? []
+      : [
+          {
+            content: input.attachments.recipientCertificate,
+            contentType: "application/pdf",
+            filename: `${fileNameStem} - certificate.pdf`,
+          },
+        ]),
   ];
   const attach = fitsAsAttachments(attachments);
   const senderName = normalizeSenderName(input.sender);
@@ -1216,6 +1238,7 @@ async function sendCompletionEmails(input: {
             envelopeId: input.envelopeId,
             envelopeTitle: input.envelopeTitle,
             evidenceDownloadUrl: redactedEvidenceLink.url,
+            includesCertificate: singleCombinedPdf,
             senderName,
             signedDownloadUrl: signedLink.url,
             signerEmail: signer.email,
@@ -3007,6 +3030,7 @@ export async function submitSigningForToken(
         emailService,
         envelopeId: context.envelope.id,
         envelopeTitle: context.envelope.title,
+        includesCertificate: !providerSignature,
         sender: context.sender,
         signers: completedSigners,
       });

@@ -1748,8 +1748,11 @@ export async function renderFinalizedEnvelopePdf(
   }
 
   if (input.includeAuditTrail) {
+    const trailAuditEvents = stripCompletedAuditEvents(input.auditEvents);
+
     appendAuditTrailPages({
-      auditEvents: stripCompletedAuditEvents(input.auditEvents),
+      auditEvents: trailAuditEvents,
+      auditFingerprint: computeAuditFingerprint(trailAuditEvents),
       completedAt: input.completedAt,
       copyRecipients: input.copyRecipients,
       envelope: input.envelope,
@@ -1790,6 +1793,12 @@ export async function finalizeEnvelope(
     envelopeId: input.envelope.id,
     userId: input.envelope.userId,
   };
+  const completedEnvelope = {
+    ...input.envelope,
+    completedAt: generatedAt,
+    status: "completed" as const,
+    updatedAt: generatedAt,
+  };
   const signedPdfBytes = signedRevision
     ? await finishSignerSignedPdf(signedRevision)
     : await renderFinalizedEnvelopePdf(
@@ -1797,8 +1806,9 @@ export async function finalizeEnvelope(
           auditEvents: input.auditEvents,
           completedAt: generatedAt,
           copyRecipients: input.copyRecipients,
-          envelope: input.envelope,
+          envelope: completedEnvelope,
           fields: input.fields,
+          includeAuditTrail: true,
           pages: input.pages,
           signers: input.signers,
           sourcePdfKey: input.sourcePdf.key,
@@ -1809,12 +1819,6 @@ export async function finalizeEnvelope(
         },
       );
   const signedPdfSha256 = sha256Hex(signedPdfBytes);
-  const completedEnvelope = {
-    ...input.envelope,
-    completedAt: generatedAt,
-    status: "completed" as const,
-    updatedAt: generatedAt,
-  };
   let signedPdf: StoredSealedPdf | null = null;
   let certificate: StoredSealedPdf | null = null;
   let recipientCertificate: StoredSealedPdf | null = null;
