@@ -326,9 +326,14 @@ type UploadShellProps = {
    * null when uploads go through the app.
    */
   directUploadPrefix?: string | null;
+  /** Optional ceiling lower than 20 MB (e.g. Vercel's 4.5 MB body limit without Blob). */
+  maxFileSizeBytes?: number;
 };
 
-export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
+export function UploadShell({
+  directUploadPrefix = null,
+  maxFileSizeBytes = MAX_FILE_SIZE_BYTES,
+}: UploadShellProps) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState<UploadSummary | null>(null);
@@ -424,7 +429,7 @@ export function UploadShell({ directUploadPrefix = null }: UploadShellProps) {
       return;
     }
 
-    if (!directUploadPrefix && file.size > 4.5 * 1024 * 1024) {
+    if (!directUploadPrefix && file.size > maxFileSizeBytes) {
       setErrorMessage(
         "Files uploaded without Vercel Blob are limited to 4.5 MB. Please choose a PDF under 4.5 MB.",
       );

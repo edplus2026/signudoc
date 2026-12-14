@@ -417,9 +417,9 @@ test("a new install is set up, a sender sends a PDF and a recipient signs it", a
     await expect(
       page.getByRole("img", { name: "Rendered PDF page 1" }),
     ).toBeVisible();
-    await page.getByRole("button", { exact: true, name: "Signature" }).click();
+    await page.getByRole("button", { exact: true, name: "Digital Signature" }).click();
 
-    const placementTarget = page.getByLabel("Place Signature on page 1");
+    const placementTarget = page.getByLabel("Place Digital Signature on page 1");
     const box = await placementTarget.boundingBox();
 
     expect(box).not.toBeNull();
@@ -427,7 +427,7 @@ test("a new install is set up, a sender sends a PDF and a recipient signs it", a
       position: { x: box!.width * 0.3, y: box!.height * 0.7 },
     });
     await expect(
-      page.getByRole("button", { name: "Riley Recipient · Sign" }),
+      page.getByRole("button", { name: "Riley Recipient · Digital Signature" }),
     ).toBeVisible();
     await expect(page.getByText("Signature ready")).toBeVisible();
     await expect(page.getByRole("status")).toHaveText("Saved");
@@ -593,12 +593,12 @@ test("a new install is set up, a sender sends a PDF and a recipient signs it", a
       await expectPdfResponse(await recipientContext.request.get(downloadLink));
     }
 
-    // The signer's copy comes attached, and the Verify page knows it.
+    // The signer's copy comes attached as one combined PDF (signed document + certificate), and Verify knows it.
     const signedAttachment = completionEmail.attachments?.find(
       (attachment) => !attachment.filename.includes("certificate"),
     );
 
-    expect(completionEmail.attachments?.length).toBe(2);
+    expect(completionEmail.attachments?.length).toBe(1);
     expect(signedAttachment).toBeDefined();
 
     const verification = await recipientContext.request.post("/api/verify", {
@@ -617,7 +617,7 @@ test("a new install is set up, a sender sends a PDF and a recipient signs it", a
       to: copyEmail,
     });
 
-    expect(copyEmailMessage.attachments?.length).toBe(2);
+    expect(copyEmailMessage.attachments?.length).toBe(1);
     expect(
       extractLinks(copyEmailMessage.text).some((link) =>
         new URL(link).pathname.startsWith("/sign/"),
@@ -916,9 +916,9 @@ test("in Part 11 mode a verified account signs, with its password and a stated m
     await page.getByRole("button", { name: "Next →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
-    await page.getByRole("button", { exact: true, name: "Signature" }).click();
+    await page.getByRole("button", { exact: true, name: "Digital Signature" }).click();
 
-    const placementTarget = page.getByLabel("Place Signature on page 1");
+    const placementTarget = page.getByLabel("Place Digital Signature on page 1");
     const box = await placementTarget.boundingBox();
 
     await placementTarget.click({
@@ -1115,9 +1115,9 @@ test("a signer signs with a qualified signature in their own name, through the s
     await page.getByRole("button", { name: "Next →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
-    await page.getByRole("button", { exact: true, name: "Signature" }).click();
+    await page.getByRole("button", { exact: true, name: "Digital Signature" }).click();
 
-    const placementTarget = page.getByLabel("Place Signature on page 1");
+    const placementTarget = page.getByLabel("Place Digital Signature on page 1");
     const box = await placementTarget.boundingBox();
 
     await placementTarget.click({
@@ -1262,9 +1262,9 @@ test("a signer who declines is told the decline was recorded, not that the link 
     await page.getByRole("button", { name: "Next →" }).click();
     await expect(page).toHaveURL(/\/prepare$/);
 
-    await page.getByRole("button", { exact: true, name: "Signature" }).click();
+    await page.getByRole("button", { exact: true, name: "Digital Signature" }).click();
 
-    const placementTarget = page.getByLabel("Place Signature on page 1");
+    const placementTarget = page.getByLabel("Place Digital Signature on page 1");
     const box = await placementTarget.boundingBox();
 
     await placementTarget.click({

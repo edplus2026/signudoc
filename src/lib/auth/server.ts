@@ -13,6 +13,7 @@ import { getDb } from "../db/connection.ts";
 import {
   createEmailService,
   hasSmtpCredentials,
+  isEmailNotConnectedError,
   resolveEmailDriver,
   type EmailService,
   type TransactionalEmailMessage,
@@ -447,18 +448,29 @@ export function createAppAuth({
         }
       },
       sendResetPassword: async ({ url, user }) => {
-        sendAuthEmailInBackground({
-          buildContent: (branding) =>
-            buildPasswordResetMessage({
+        // Send synchronously so serverless runtimes cannot freeze before SMTP
+        // finishes and real provider errors surface instead of silently passing.
+        const branding = await getBranding(env);
+
+        try {
+          await emailService().send({
+            ...buildPasswordResetMessage({
               branding,
               name: user.name,
               url,
             }),
-          env,
-          getEmailService: emailService,
-          template: "password_reset",
-          to: user.email,
-        });
+            to: user.email,
+          });
+        } catch (error) {
+          console.error(
+            `Failed to send auth email "password_reset" to ${user.email}:`,
+            error,
+          );
+
+          if (!isEmailNotConnectedError(error)) {
+            throw error;
+          }
+        }
       },
     },
     hooks: {
